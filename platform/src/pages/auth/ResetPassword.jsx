@@ -1,17 +1,14 @@
-// src/pages/auth/ResetPassword.jsx
-
 import React, { useState, useEffect } from "react";
 import logo from "../../assets/logo.png";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { FiLock } from "react-icons/fi";
 import api from "../../services/api";
+import toast from "react-hot-toast";
 
 const ResetPassword = () => {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -20,50 +17,46 @@ const ResetPassword = () => {
 
   useEffect(() => {
     if (!resetToken) {
-      setError("Please verify your OTP first to get a reset token.");
+      toast.error("Please verify your OTP first to get a reset token.");
     }
   }, [resetToken]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!password || !confirmPassword) {
-      setError("Please fill out both password fields");
+      toast.error("Please fill out both password fields");
       return;
     }
     if (password.length < 6) {
-      setError("Password must be at least 6 characters");
+      toast.error("Password must be at least 6 characters");
       return;
     }
     if (password !== confirmPassword) {
-      setError("Passwords do not match");
+      toast.error("Passwords do not match");
       return;
     }
-    setError("");
     setLoading(true);
 
     try {
       if (isAdmin) {
-        // ✅ Admin reset — token Authorization header me bhejta hai
         await api.post(
           "/admin/reset-password",
           { password },
           { headers: { Authorization: `Bearer ${resetToken}` } }
         );
       } else {
-        // ✅ User reset — tempToken body me bhejta hai
         await api.post("/auth/reset-password", {
           tempToken: resetToken,
           password,
         });
       }
 
-      setSuccess("Your password has been successfully updated!");
+      toast.success("Your password has been successfully updated!");
       setTimeout(() => {
-        // ✅ Admin ko admin login pe bhejo, user ko home pe
         navigate(isAdmin ? "/admin/login" : "/");
-      }, 2000);
+      }, 1500);
     } catch (err) {
-      setError(err.response?.data?.message || "Failed to reset password. Token may have expired.");
+      toast.error(err.response?.data?.message || "Failed to reset password. Token may have expired.");
     } finally {
       setLoading(false);
     }
@@ -93,17 +86,6 @@ const ResetPassword = () => {
               Create a new secure password for your account.
             </p>
           </div>
-
-          {error && (
-            <div className="p-3 bg-red-50 text-red-500 rounded-xl text-sm border border-red-100 mb-6 text-center">
-              {error}
-            </div>
-          )}
-          {success && (
-            <div className="p-3 bg-green-50 text-green-600 rounded-xl text-sm border border-green-100 mb-6 text-center">
-              {success}
-            </div>
-          )}
 
           {/* FORM */}
           <form onSubmit={handleSubmit} className="space-y-5">

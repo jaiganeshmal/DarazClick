@@ -1,27 +1,33 @@
-// src/pages/admin/ManagePackages.jsx
-
 import React, { useState, useEffect, useRef } from "react";
 import {
     FiPackage, FiPlus, FiEdit2, FiTrash2, FiX,
     FiCheckCircle, FiStar, FiPlay, FiLock, FiUnlock,
-    FiGift, FiUpload, FiCalendar,
+    FiGift, FiUpload, FiCalendar, FiLink,
 } from "react-icons/fi";
 import api from "../../services/api";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
+import toast from "react-hot-toast";
 
 // ✅ day field added
-const EMPTY_TASK = { type: "Rating", title: "", day: "", productImageFile: null, productImagePreview: "", videoFile: null, videoFileName: "", videoUrl: null, earning: "" };
+// const EMPTY_TASK = { type: "Rating", title: "", day: "", link: "", productImageFile: null, productImagePreview: "", videoFile: null, videoFileName: "", videoUrl: null, earning: "" };
+const EMPTY_TASK = { type: "Rating", title: "", day: "", link: "", linkImageFile: null, linkImagePreview: "", productImageFile: null, productImagePreview: "", videoFile: null, videoFileName: "", videoUrl: null, earning: "" };
 const EMPTY_PKG = { name: "", level: "", price: "", referralsRequired: 0, welcomeBonus: "", status: "active", tasks: [] };
 
 // ─── Task Badge ───────────────────────────────────────────────
-const TaskBadge = ({ type }) => (
-    <span className={`inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-full ${type === "Rating" ? "bg-amber-100 text-amber-600" : "bg-blue-100 text-blue-600"
-        }`}>
-        {type === "Rating" ? <FiStar className="text-xs" /> : <FiPlay className="text-xs" />}
-        {type}
-    </span>
-);
+const TaskBadge = ({ type }) => {
+    const styles = {
+        Rating: { bg: "bg-amber-100 text-amber-600", icon: <FiStar className="text-xs" /> },
+        Video: { bg: "bg-blue-100 text-blue-600", icon: <FiPlay className="text-xs" /> },
+        Link: { bg: "bg-emerald-100 text-emerald-600", icon: <FiLink className="text-xs" /> },
+    };
+    const s = styles[type] || styles.Rating;
+    return (
+        <span className={`inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-full ${s.bg}`}>
+            {s.icon} {type}
+        </span>
+    );
+};
 
 // ─── Image Upload Field ───────────────────────────────────────
 const ImageUploadField = ({ preview, onChange }) => {
@@ -105,10 +111,12 @@ const PackageModal = ({ pkg, onClose, onSave, saving }) => {
     const handleTask = (e) => setNewTask({ ...newTask, [e.target.name]: e.target.value });
 
     const addTask = () => {
-        if (!newTask.title || !newTask.earning) return alert("Task title and earning required.");
-        if (!newTask.day || Number(newTask.day) < 1) return alert("Please enter a valid Day number (min 1).");
-        if (newTask.type === "Rating" && !newTask.productImagePreview) return alert("Please upload a product image.");
-        if (newTask.type === "Video" && !newTask.videoFileName) return alert("Please upload a video file.");
+        if (!newTask.title || !newTask.earning) return toast.error("Task title and earning required.");
+        if (!newTask.day || Number(newTask.day) < 1) return toast.error("Please enter a valid Day number (min 1).");
+        if (newTask.type === "Rating" && !newTask.productImagePreview) return toast.error("Please upload a product image.");
+        if (newTask.type === "Video" && !newTask.videoFileName) return toast.error("Please upload a video file.");
+        if (newTask.type === "Link" && !newTask.link) return toast.error("Please enter a URL link.");
+        if (newTask.type === "Link" && !newTask.linkImagePreview) return toast.error("Please upload a product image for link task.");
         setTasks(prev => [...prev, { ...newTask, id: Date.now() }]);
         setNewTask({ ...EMPTY_TASK });
     };
@@ -116,8 +124,8 @@ const PackageModal = ({ pkg, onClose, onSave, saving }) => {
     const removeTask = (id) => setTasks(tasks.filter(t => (t.id || t._id) !== id));
 
     const handleSave = () => {
-        if (!form.name || form.level === "" || !form.price) return alert("Package name, level and price required.");
-        if (!form.welcomeBonus) return alert("Welcome bonus required.");
+        if (!form.name || form.level === "" || !form.price) return toast.error("Package name, level and price required.");
+        if (!form.welcomeBonus) return toast.error("Welcome bonus required.");
         onSave({ ...form, tasks });
     };
 
@@ -207,11 +215,16 @@ const PackageModal = ({ pkg, onClose, onSave, saving }) => {
                                 <div key={task.id || task._id} className="flex items-center gap-3 bg-slate-50 rounded-2xl px-4 py-3">
                                     {task.type === "Rating"
                                         ? (task.productImagePreview || task.productImage)
-                                            ? <img src={task.productImagePreview || task.productImage} alt="" loading="lazy" className="w-10 h-10 rounded-xl object-cover flex-shrink-0" />
-                                            : <div className="w-10 h-10 rounded-xl bg-amber-100 flex items-center justify-center flex-shrink-0"><FiStar className="text-amber-500" /></div>
-                                        : (task.videoUrl || task.videoFile)
-                                            ? <video src={task.videoUrl || task.videoFile} className="w-10 h-10 rounded-xl object-cover flex-shrink-0 bg-black" muted />
-                                            : <div className="w-10 h-10 rounded-xl bg-blue-100 flex items-center justify-center flex-shrink-0"><FiPlay className="text-blue-500" /></div>
+                                            ? <img src={task.productImagePreview || task.productImage} alt="" loading="lazy" className="w-8 h-8 rounded-lg object-cover flex-shrink-0" />
+                                            : <div className="w-8 h-8 rounded-lg bg-amber-100 flex items-center justify-center flex-shrink-0"><FiStar className="text-amber-500 text-sm" /></div>
+                                        : task.type === "Video"
+                                            ? (task.videoUrl || task.videoFile)
+                                                ? <video src={task.videoUrl || task.videoFile} className="w-8 h-8 rounded-lg object-cover flex-shrink-0 bg-black" muted />
+                                                : <div className="w-8 h-8 rounded-lg bg-blue-100 flex items-center justify-center flex-shrink-0"><FiPlay className="text-blue-500 text-sm" /></div>
+                                            : (task.productImagePreview || task.productImage)
+                                                ? <img src={task.productImagePreview || task.productImage} alt="" loading="lazy" className="w-8 h-8 rounded-lg object-cover flex-shrink-0" />
+                                                : <div className="w-8 h-8 rounded-lg bg-emerald-100 flex items-center justify-center flex-shrink-0"><FiLink className="text-emerald-500 text-sm" /></div>
+
                                     }
                                     <TaskBadge type={task.type} />
                                     <span className="flex-1 text-slate-700 text-sm font-medium truncate">{task.title}</span>
@@ -238,6 +251,7 @@ const PackageModal = ({ pkg, onClose, onSave, saving }) => {
                                     className="px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 text-sm outline-none cursor-pointer">
                                     <option value="Rating">⭐ Rating</option>
                                     <option value="Video">🎥 Video</option>
+                                    <option value="Link">🔗 Link</option>
                                 </select>
                             </div>
                             <div className="flex flex-col gap-1.5">
@@ -267,19 +281,30 @@ const PackageModal = ({ pkg, onClose, onSave, saving }) => {
                         {/* Row 3: File */}
                         <div className="flex flex-col gap-1.5">
                             <label className="text-slate-500 text-xs font-semibold">
-                                {newTask.type === "Rating" ? "Product Image" : "Video File"}
+                                {newTask.type === "Rating" ? "Product Image" : newTask.type === "Video" ? "Video File" : "URL Link"}
                             </label>
                             {newTask.type === "Rating" ? (
                                 <ImageUploadField
                                     preview={newTask.productImagePreview}
                                     onChange={({ file, preview }) => setNewTask(t => ({ ...t, productImageFile: file, productImagePreview: preview }))}
                                 />
-                            ) : (
+                            ) : newTask.type === "Video" ? (
                                 <VideoUploadField
                                     videoUrl={newTask.videoUrl}
                                     videoFileName={newTask.videoFileName}
                                     onChange={({ file, url, name }) => setNewTask(t => ({ ...t, videoFile: file, videoUrl: url, videoFileName: name }))}
                                 />
+                            ) : (
+                                <div className="flex flex-col gap-2">
+                                    <input name="link" value={newTask.link} onChange={handleTask}
+                                        placeholder="https://example.com/product"
+                                        className="px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 text-sm outline-none focus:border-orange-400 transition-all" />
+                                    <label className="text-slate-500 text-xs font-semibold">Product Image (shown to user)</label>
+                                    <ImageUploadField
+                                        preview={newTask.linkImagePreview}
+                                        onChange={({ file, preview }) => setNewTask(t => ({ ...t, linkImageFile: file, linkImagePreview: preview }))}
+                                    />
+                                </div>
                             )}
                         </div>
 
@@ -365,9 +390,13 @@ const PackageCard = ({ pkg, onEdit, onDelete, onToggle }) => {
                             ? (task.productImagePreview || task.productImage)
                                 ? <img src={task.productImagePreview || task.productImage} alt="" loading="lazy" className="w-8 h-8 rounded-lg object-cover flex-shrink-0" />
                                 : <div className="w-8 h-8 rounded-lg bg-amber-100 flex items-center justify-center flex-shrink-0"><FiStar className="text-amber-500 text-sm" /></div>
-                            : (task.videoUrl || task.videoFile)
-                                ? <video src={task.videoUrl || task.videoFile} className="w-8 h-8 rounded-lg object-cover flex-shrink-0 bg-black" muted />
-                                : <div className="w-8 h-8 rounded-lg bg-blue-100 flex items-center justify-center flex-shrink-0"><FiPlay className="text-blue-500 text-sm" /></div>
+                            : task.type === "Video"
+                                ? (task.videoUrl || task.videoFile)
+                                    ? <video src={task.videoUrl || task.videoFile} className="w-8 h-8 rounded-lg object-cover flex-shrink-0 bg-black" muted />
+                                    : <div className="w-8 h-8 rounded-lg bg-blue-100 flex items-center justify-center flex-shrink-0"><FiPlay className="text-blue-500 text-sm" /></div>
+                                : (task.productImage)
+                                    ? <img src={task.productImage} alt="" loading="lazy" className="w-8 h-8 rounded-lg object-cover flex-shrink-0" />
+                                    : <div className="w-8 h-8 rounded-lg bg-emerald-100 flex items-center justify-center flex-shrink-0"><FiLink className="text-emerald-500 text-sm" /></div>
                         }
                         <div className="flex-1 min-w-0">
                             <p className="text-slate-700 text-xs font-semibold truncate">{task.title}</p>
@@ -409,15 +438,15 @@ const ManagePackages = () => {
     const [deleteId, setDeleteId] = useState(null);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
-    const [error, setError] = useState("");
 
+    // fetchPackages
     const fetchPackages = async () => {
         setLoading(true);
         try {
             const res = await api.get("/admin/packages");
             setPackages(res.data.data || []);
         } catch (err) {
-            setError(err.response?.data?.message || "Something went wrong");
+            toast.error(err.response?.data?.message || "Something went wrong");
         } finally {
             setLoading(false);
         }
@@ -425,9 +454,9 @@ const ManagePackages = () => {
 
     useEffect(() => { fetchPackages(); }, []);
 
+    // handleSave — pura function update karo
     const handleSave = async (form) => {
         setSaving(true);
-        setError("");
         try {
             let packageId;
 
@@ -442,24 +471,40 @@ const ManagePackages = () => {
                 });
                 packageId = modal._id;
 
+                // ✅ Purani tasks jo remove ho gayi hain unhe delete karo
+                const originalTaskIds = (modal.tasks || []).map(t => t._id).filter(Boolean);
+                const currentTaskIds = form.tasks.filter(t => t._id).map(t => t._id);
+                const deletedTaskIds = originalTaskIds.filter(id => !currentTaskIds.includes(id));
+
+                for (const taskId of deletedTaskIds) {
+                    try {
+                        await api.delete(`/admin/packages/${packageId}/tasks/${taskId}`);
+                    } catch (taskErr) {
+                        toast.error(`Task delete failed: ${taskErr.response?.data?.message}`);
+                    }
+                }
+
                 const newTasks = form.tasks.filter(t => !t._id);
                 for (const task of newTasks) {
                     const taskData = new FormData();
                     taskData.append("title", task.title);
                     taskData.append("type", task.type);
                     taskData.append("earning", String(task.earning));
-                    taskData.append("day", String(task.day || 1)); // ✅ day
+                    taskData.append("day", String(task.day || 1));
+                    taskData.append("link", task.link || "");
                     if (task.type === "Rating" && task.productImageFile) taskData.append("file", task.productImageFile);
                     if (task.type === "Video" && task.videoFile) taskData.append("file", task.videoFile);
+                    if (task.type === "Link" && task.linkImageFile) taskData.append("file", task.linkImageFile);
                     try {
                         await api.post(`/admin/packages/${packageId}/tasks`, taskData, {
                             headers: { "Content-Type": "multipart/form-data" },
                         });
                     } catch (taskErr) {
-                        setError(`Task "${task.title}" upload failed: ${taskErr.response?.data?.message}`);
+                        toast.error(`Task "${task.title}" upload failed: ${taskErr.response?.data?.message}`);
                     }
                 }
                 await fetchPackages();
+                toast.success("Package updated successfully!");
             } else {
                 const res = await api.post("/admin/packages", {
                     name: form.name,
@@ -477,46 +522,51 @@ const ManagePackages = () => {
                     taskData.append("title", task.title);
                     taskData.append("type", task.type);
                     taskData.append("earning", String(task.earning));
-                    taskData.append("day", String(task.day || 1)); // ✅ day
+                    taskData.append("day", String(task.day || 1));
+                    taskData.append("link", task.link || "");
                     if (task.type === "Rating" && task.productImageFile) taskData.append("file", task.productImageFile);
                     if (task.type === "Video" && task.videoFile) taskData.append("file", task.videoFile);
+                    if (task.type === "Link" && task.linkImageFile) taskData.append("file", task.linkImageFile);
                     try {
                         await api.post(`/admin/packages/${packageId}/tasks`, taskData, {
                             headers: { "Content-Type": "multipart/form-data" },
                         });
                     } catch (taskErr) {
-                        console.error(`Task upload error:`, taskErr.response?.data);
-                        setError(`Task "${task.title}" upload failed: ${taskErr.response?.data?.message}`);
+                        toast.error(`Task "${task.title}" upload failed: ${taskErr.response?.data?.message}`);
                     }
                 }
                 await fetchPackages();
+                toast.success("Package created successfully!");
             }
 
             setModal(null);
         } catch (err) {
-            setError(err.response?.data?.message || "Something went wrong");
+            toast.error(err.response?.data?.message || "Something went wrong");
         } finally {
             setSaving(false);
         }
     };
 
+    // handleToggle
     const handleToggle = async (id, currentStatus) => {
         const newStatus = currentStatus === "active" ? "inactive" : "active";
         try {
             await api.put(`/admin/packages/${id}`, { status: newStatus });
             setPackages(prev => prev.map(p => p._id === id ? { ...p, status: newStatus } : p));
         } catch (err) {
-            setError(err.response?.data?.message || "Something went wrong");
+            toast.error(err.response?.data?.message || "Something went wrong");
         }
     };
 
+    // handleDelete
     const handleDelete = async (id) => {
         try {
             await api.delete(`/admin/packages/${id}`);
             setPackages(prev => prev.filter(p => p._id !== id));
             setDeleteId(null);
+            toast.success("Package deleted successfully!");
         } catch (err) {
-            setError(err.response?.data?.message || "Something went wrong");
+            toast.error(err.response?.data?.message || "Something went wrong");
         }
     };
 
@@ -553,9 +603,6 @@ const ManagePackages = () => {
             )}
 
             <div className="flex flex-col gap-5">
-                {error && (
-                    <div className="bg-red-50 border border-red-200 text-red-500 text-sm px-4 py-3 rounded-2xl">{error}</div>
-                )}
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                     {[

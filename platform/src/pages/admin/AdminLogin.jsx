@@ -1,30 +1,28 @@
-// src/pages/admin/AdminLogin.jsx
-
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { FiMail, FiLock, FiEye, FiEyeOff, FiShield } from "react-icons/fi";
 import logo from "../../assets/logo.png";
 import { useAdminAuth } from "../../context/AdminAuthContext";
+import toast from "react-hot-toast";
 
 const AdminLogin = () => {
     const [form, setForm] = useState({ email: "", password: "" });
     const [showPass, setShowPass] = useState(false);
-    const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
     const { adminLogin } = useAdminAuth();
 
-    const handle = (e) => { setForm({ ...form, [e.target.name]: e.target.value }); setError(""); };
+    const handle = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
     const handleSubmit = async () => {
-        if (!form.email || !form.password) return setError("Please fill all fields.");
+        if (!form.email || !form.password) return toast.error("Please fill all fields.");
 
         setLoading(true);
         try {
             // Real API invocation through administrative auth context
             await adminLogin(form.email, form.password);
         } catch (err) {
-            setError(
+            toast.error(
                 err.response?.data?.message ||
                 err.message ||
                 "Invalid email or password, or not authorized as administrator."
@@ -103,13 +101,6 @@ const AdminLogin = () => {
                                     </button>
                                 </div>
                             </div>
-
-                            {/* Error */}
-                            {error && (
-                                <div className="bg-red-50 border border-red-200 rounded-2xl px-4 py-3">
-                                    <p className="text-red-500 text-sm font-semibold">{error}</p>
-                                </div>
-                            )}
 
                             {/* Submit */}
                             <button

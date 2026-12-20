@@ -2,12 +2,15 @@ const express = require('express');
 const cors = require('cors');
 const dotenv = require('dotenv');
 const connectDB = require('./config/db');
+const cleanupOldRecords = require('./jobs/cleanupOldRecords');
 
 // Load environment variables
 dotenv.config();
 
 // Connect to Database
 connectDB();
+// Run cleanup once on server startup
+cleanupOldRecords();
 
 const app = express();
 

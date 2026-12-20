@@ -1,11 +1,10 @@
-// src/pages/dashboard/Withdraw.jsx
-
 import React, { useState, useEffect } from "react";
 import logo from "../../assets/logo.png";
 import { FiArrowUpCircle, FiAlertTriangle, FiCheckCircle } from "react-icons/fi";
 import api from "../../services/api";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
+import toast from "react-hot-toast";
 
 const METHODS = [
   { value: "Easypaisa", label: "Easypaisa" },
@@ -21,8 +20,6 @@ const Withdraw = () => {
   const [availableBalance, setAvailableBalance] = useState(0);
   const [loading, setLoading] = useState(false);
   const [dashLoading, setDashLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
 
   useEffect(() => {
     const fetchBalance = async () => {
@@ -39,58 +36,55 @@ const Withdraw = () => {
   }, []);
 
   const handleSubmit = async () => {
-    if (!method) return setError("Please select a withdrawal method.");
-    if (!accountTitle.trim()) return setError("Please enter account holder name.");
-    if (!amount || Number(amount) <= 0) return setError("Please enter a valid amount.");
-    if (Number(amount) < 100) return setError("Minimum withdrawal amount is Rs 100.");
-    if (Number(amount) > availableBalance) return setError("Insufficient balance.");
-    if (!account.trim()) return setError("Please enter an account number.");
+    if (!method) return toast.error("Please select a withdrawal method.");
+    if (!accountTitle.trim()) return toast.error("Please enter account holder name.");
+    if (!amount || Number(amount) <= 0) return toast.error("Please enter a valid amount.");
+    if (Number(amount) < 100) return toast.error("Minimum withdrawal amount is Rs 100.");
+    if (Number(amount) > availableBalance) return toast.error("Insufficient balance.");
+    if (!account.trim()) return toast.error("Please enter an account number.");
 
     setLoading(true);
-    setError("");
-    setSuccess("");
     try {
       const res = await api.post("/withdrawal/request", {
         method,
         amount: Number(amount),
         account: account.trim(),
-        accountTitle: accountTitle.trim(), 
+        accountTitle: accountTitle.trim(),
       });
-      setSuccess(res.data.message || "Withdrawal request submitted successfully!");
+      toast.success(res.data.message || "Withdrawal request submitted successfully!");
       setAmount("");
       setAccount("");
       setMethod("");
-      setAccountTitle(""); 
-      // Refresh balance
+      setAccountTitle("");
       setAvailableBalance(prev => prev - Number(amount));
     } catch (err) {
-      setError(err.response?.data?.message || "Something went wrong. Please try again.");
+      toast.error(err.response?.data?.message || "Something went wrong. Please try again.");
     } finally {
       setLoading(false);
     }
   };
 
   if (dashLoading) {
-  return (
-    <div className="min-h-screen bg-slate-100 px-4 py-6 sm:px-6 lg:px-12 lg:py-10 font-sans">
-      <div className="w-full max-w-md sm:max-w-xl lg:max-w-2xl mx-auto flex flex-col gap-5">
-        <div className="flex justify-center">
-          <Skeleton width={128} height={36} borderRadius={8} />
+    return (
+      <div className="min-h-screen bg-slate-100 px-4 py-6 sm:px-6 lg:px-12 lg:py-10 font-sans">
+        <div className="w-full max-w-md sm:max-w-xl lg:max-w-2xl mx-auto flex flex-col gap-5">
+          <div className="flex justify-center">
+            <Skeleton width={128} height={36} borderRadius={8} />
+          </div>
+          <div className="bg-white rounded-3xl px-5 py-6 shadow-sm flex flex-col gap-5">
+            <Skeleton width={200} height={24} borderRadius={8} />
+            <div className="h-px bg-slate-100" />
+            <Skeleton height={52} borderRadius={16} />
+            <Skeleton height={52} borderRadius={16} />
+            <Skeleton height={52} borderRadius={16} />
+            <Skeleton height={52} borderRadius={16} />
+            <Skeleton height={56} borderRadius={16} baseColor="#FFE8D6" highlightColor="#FFD0B5" />
+          </div>
+          <Skeleton height={140} borderRadius={24} baseColor="#fff1f2" highlightColor="#ffe4e6" />
         </div>
-        <div className="bg-white rounded-3xl px-5 py-6 shadow-sm flex flex-col gap-5">
-          <Skeleton width={200} height={24} borderRadius={8} />
-          <div className="h-px bg-slate-100" />
-          <Skeleton height={52} borderRadius={16} />
-          <Skeleton height={52} borderRadius={16} />
-          <Skeleton height={52} borderRadius={16} />
-          <Skeleton height={52} borderRadius={16} />
-          <Skeleton height={56} borderRadius={16} baseColor="#FFE8D6" highlightColor="#FFD0B5" />
-        </div>
-        <Skeleton height={140} borderRadius={24} baseColor="#fff1f2" highlightColor="#ffe4e6" />
       </div>
-    </div>
-  );
-}
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-100 px-4 py-6 sm:px-6 lg:px-12 lg:py-10 font-sans">
@@ -192,19 +186,6 @@ const Withdraw = () => {
                 Available: Rs {availableBalance.toFixed(2)}
               </p>
             </div>
-
-            {error && (
-              <div className="bg-red-50 border border-red-200 rounded-2xl px-4 py-3">
-                <p className="text-red-500 text-sm font-semibold">{error}</p>
-              </div>
-            )}
-
-            {success && (
-              <div className="bg-emerald-50 border border-emerald-200 rounded-2xl px-4 py-3 flex items-center gap-2">
-                <FiCheckCircle className="text-emerald-500 flex-shrink-0" />
-                <p className="text-emerald-600 text-sm font-semibold">{success}</p>
-              </div>
-            )}
 
             {/* SUBMIT BUTTON */}
             <button

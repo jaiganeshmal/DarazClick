@@ -1,9 +1,8 @@
-// src/pages/admin/AdminProfile.jsx
-
 import React, { useState } from "react";
 import { FiUser, FiLock, FiSave, FiEye, FiEyeOff, FiShield, FiMail, FiAlertTriangle } from "react-icons/fi";
 import { useAdminAuth } from "../../context/AdminAuthContext";
 import api from "../../services/api";
+import toast from "react-hot-toast";
 
 const AdminProfile = () => {
   const { adminUser, setAdminUser, adminLogout } = useAdminAuth();
@@ -11,120 +10,108 @@ const AdminProfile = () => {
   // ── Name Form ─────────────────────────────────────────────
   const [nameForm, setNameForm] = useState({
     firstName: adminUser?.firstName || adminUser?.name?.split(" ")[0] || "",
-    lastName:  adminUser?.lastName  || adminUser?.name?.split(" ")[1] || "",
+    lastName: adminUser?.lastName || adminUser?.name?.split(" ")[1] || "",
   });
 
   // ── Email Form ────────────────────────────────────────────
   const [emailForm, setEmailForm] = useState({
-    newEmail:        "",
+    newEmail: "",
     confirmPassword: "",
   });
 
   // ── Password Form ─────────────────────────────────────────
   const [passForm, setPassForm] = useState({
     currentPassword: "",
-    newPassword:     "",
+    newPassword: "",
     confirmPassword: "",
   });
 
   const [showConfirmPass, setShowConfirmPass] = useState(false);
-  const [showCurrent,     setShowCurrent]     = useState(false);
-  const [showNew,         setShowNew]         = useState(false);
-  const [showConfirm,     setShowConfirm]     = useState(false);
+  const [showCurrent, setShowCurrent] = useState(false);
+  const [showNew, setShowNew] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
 
-  const [nameLoading,  setNameLoading]  = useState(false);
+  const [nameLoading, setNameLoading] = useState(false);
   const [emailLoading, setEmailLoading] = useState(false);
-  const [passLoading,  setPassLoading]  = useState(false);
-
-  const [nameMsg,  setNameMsg]  = useState({ type: "", text: "" });
-  const [emailMsg, setEmailMsg] = useState({ type: "", text: "" });
-  const [passMsg,  setPassMsg]  = useState({ type: "", text: "" });
+  const [passLoading, setPassLoading] = useState(false);
 
   // ── Update Name ───────────────────────────────────────────
+
+  // handleNameSave
   const handleNameSave = async () => {
     if (!nameForm.firstName.trim() || !nameForm.lastName.trim()) {
-      return setNameMsg({ type: "error", text: "Please fill all fields." });
+      return toast.error("Please fill all fields.");
     }
     setNameLoading(true);
-    setNameMsg({ type: "", text: "" });
     try {
       const res = await api.put(`/admin/users/${adminUser._id}`, {
         firstName: nameForm.firstName.trim(),
-        lastName:  nameForm.lastName.trim(),
+        lastName: nameForm.lastName.trim(),
       });
       const updated = { ...adminUser, ...res.data.data };
       if (setAdminUser) setAdminUser(updated);
-      setNameMsg({ type: "success", text: "Name updated successfully!" });
+      toast.success("Name updated successfully!");
     } catch (err) {
-      setNameMsg({ type: "error", text: err.response?.data?.message || "Something went wrong." });
+      toast.error(err.response?.data?.message || "Something went wrong.");
     } finally {
       setNameLoading(false);
     }
   };
 
   // ── Update Email ──────────────────────────────────────────
+
+  // handleEmailSave
   const handleEmailSave = async () => {
     if (!emailForm.newEmail.trim() || !emailForm.confirmPassword.trim()) {
-      return setEmailMsg({ type: "error", text: "Please fill all fields." });
+      return toast.error("Please fill all fields.");
     }
     if (!/\S+@\S+\.\S+/.test(emailForm.newEmail)) {
-      return setEmailMsg({ type: "error", text: "Please enter a valid email address." });
+      return toast.error("Please enter a valid email address.");
     }
     setEmailLoading(true);
-    setEmailMsg({ type: "", text: "" });
     try {
       await api.put(`/admin/users/${adminUser._id}`, {
-        email:           emailForm.newEmail.trim().toLowerCase(),
+        email: emailForm.newEmail.trim().toLowerCase(),
         currentPassword: emailForm.confirmPassword,
       });
-      setEmailMsg({ type: "success", text: "Email updated! Please login again with new email." });
-      // Logout after 2 seconds
+      toast.success("Email updated! Please login again with new email.");
       setTimeout(() => {
         adminLogout();
       }, 2000);
     } catch (err) {
-      setEmailMsg({ type: "error", text: err.response?.data?.message || "Something went wrong." });
+      toast.error(err.response?.data?.message || "Something went wrong.");
     } finally {
       setEmailLoading(false);
     }
   };
 
   // ── Update Password ───────────────────────────────────────
+
+  // handlePassSave
   const handlePassSave = async () => {
     if (!passForm.currentPassword || !passForm.newPassword || !passForm.confirmPassword) {
-      return setPassMsg({ type: "error", text: "Please fill all fields." });
+      return toast.error("Please fill all fields.");
     }
     if (passForm.newPassword.length < 6) {
-      return setPassMsg({ type: "error", text: "New password must be at least 6 characters." });
+      return toast.error("New password must be at least 6 characters.");
     }
     if (passForm.newPassword !== passForm.confirmPassword) {
-      return setPassMsg({ type: "error", text: "Passwords do not match." });
+      return toast.error("Passwords do not match.");
     }
     setPassLoading(true);
-    setPassMsg({ type: "", text: "" });
     try {
       await api.put(`/admin/users/${adminUser._id}`, {
         currentPassword: passForm.currentPassword,
-        password:        passForm.newPassword,
+        password: passForm.newPassword,
       });
       setPassForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
-      setPassMsg({ type: "success", text: "Password updated successfully!" });
+      toast.success("Password updated successfully!");
     } catch (err) {
-      setPassMsg({ type: "error", text: err.response?.data?.message || "Something went wrong." });
+      toast.error(err.response?.data?.message || "Something went wrong.");
     } finally {
       setPassLoading(false);
     }
   };
-
-  const MsgBox = ({ msg }) => !msg.text ? null : (
-    <div className={`px-4 py-3 rounded-2xl text-sm font-semibold ${
-      msg.type === "success"
-        ? "bg-emerald-50 text-emerald-600 border border-emerald-200"
-        : "bg-red-50 text-red-500 border border-red-200"
-    }`}>
-      {msg.text}
-    </div>
-  );
 
   return (
     <div className="flex flex-col gap-6 max-w-2xl mx-auto">
@@ -174,7 +161,6 @@ const AdminProfile = () => {
               />
             </div>
           </div>
-          <MsgBox msg={nameMsg} />
           <button onClick={handleNameSave} disabled={nameLoading}
             className="flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-gradient-to-r from-[#FF6B00] to-[#FF8C00] text-white font-bold text-sm hover:opacity-90 active:scale-95 transition-all cursor-pointer disabled:opacity-60 w-fit">
             <FiSave /> {nameLoading ? "Saving..." : "Save Name"}
@@ -228,8 +214,6 @@ const AdminProfile = () => {
               </button>
             </div>
           </div>
-
-          <MsgBox msg={emailMsg} />
 
           <button onClick={handleEmailSave} disabled={emailLoading}
             className="flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-gradient-to-r from-[#FF6B00] to-[#FF8C00] text-white font-bold text-sm hover:opacity-90 active:scale-95 transition-all cursor-pointer disabled:opacity-60 w-fit">
@@ -296,8 +280,6 @@ const AdminProfile = () => {
               </button>
             </div>
           </div>
-
-          <MsgBox msg={passMsg} />
 
           <button onClick={handlePassSave} disabled={passLoading}
             className="flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-gradient-to-r from-[#FF6B00] to-[#FF8C00] text-white font-bold text-sm hover:opacity-90 active:scale-95 transition-all cursor-pointer disabled:opacity-60 w-fit">

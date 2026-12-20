@@ -1,10 +1,9 @@
-// src/pages/admin/ManageTasks.jsx
-
 import React, { useState, useEffect } from "react";
 import { FiList, FiSearch, FiStar, FiPlay, FiPackage } from "react-icons/fi";
 import api from "../../services/api";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
+import toast from "react-hot-toast";
 
 const PER_PAGE = 6;
 
@@ -23,13 +22,12 @@ const ManageTasks = () => {
   const [pkgFilter, setPkg] = useState("All");
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
 
   useEffect(() => {
+    // fetchTasks
     const fetchTasks = async () => {
       setLoading(true);
       try {
-        // Fetch all packages and flatten their tasks
         const res = await api.get("/admin/packages");
         const packages = res.data.data || [];
         const flat = [];
@@ -47,7 +45,7 @@ const ManageTasks = () => {
         });
         setAllTasks(flat);
       } catch (err) {
-        setError(err.response?.data?.message || "Something went wrong");
+        toast.error(err.response?.data?.message || "Something went wrong");
       } finally {
         setLoading(false);
       }
@@ -69,10 +67,6 @@ const ManageTasks = () => {
 
   return (
     <div className="flex flex-col gap-5">
-
-      {error && (
-        <div className="bg-red-50 border border-red-200 text-red-500 text-sm px-4 py-3 rounded-2xl">{error}</div>
-      )}
 
       {/* STATS */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">

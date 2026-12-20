@@ -3,10 +3,11 @@
 const mongoose = require('mongoose');
 
 const embeddedTaskSchema = new mongoose.Schema({
-  type:         { type: String, enum: ["Rating", "Video"], required: true },
+   type:         { type: String, enum: ["Rating", "Video", "Link"], required: true },
   title:        { type: String, required: true, trim: true },
   productImage: { type: String, default: "" },
   videoFile:    { type: String, default: "" },
+  link:         { type: String, default: "" }, 
   earning:      { type: Number, required: true, min: 0 },
   day:          { type: Number, required: true, min: 1, default: 1 }, // ✅ Day field
 });

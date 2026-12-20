@@ -14,7 +14,6 @@ export const AdminAuthProvider = ({ children }) => {
     const storedToken = localStorage.getItem("adminToken");
     if (storedToken) {
       setAdminToken(storedToken);
-      // ✅ localStorage se user nahi — database se fresh fetch karo
       api.get("/user/profile", {
         headers: { Authorization: `Bearer ${storedToken}` }
       })
@@ -59,7 +58,7 @@ export const AdminAuthProvider = ({ children }) => {
       setAdminToken(receivedToken);
       setAdminUser(receivedUser);
 
-      // ✅ Sirf token save karo — user nahi
+      // ✅ token save 
       localStorage.setItem("adminToken", receivedToken);
 
       navigate("/admin");

@@ -1,5 +1,3 @@
-// src/components/dashboard/NotificationBell.jsx
-
 import React, { useState, useEffect, useRef } from "react";
 import { FiBell, FiX } from "react-icons/fi";
 import api from "../../services/api";
@@ -146,7 +144,7 @@ const NotificationBell = () => {
                     read: n.read || false,
                     time: new Date(n.createdAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }),
                     actionLabel: n.trigger === "no_package" ? "Buy Package" : n.trigger === "daily_tasks" ? "View Tasks" : "Verify Now",
-                    actionPath: n.trigger === "no_package" ? "/dashboard/rewards" : n.trigger === "daily_tasks" ? "/dashboard/tasks" : "/dashboard/withdraw",
+                    actionPath: n.trigger === "no_package" ? "/dashboard/packages" : n.trigger === "daily_tasks" ? "/dashboard/tasks" : "/dashboard/withdraw",
                 }));
                 setNotifs(mapped);
             } catch (err) {

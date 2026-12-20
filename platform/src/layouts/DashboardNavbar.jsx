@@ -1,29 +1,25 @@
-// src/components/dashboard/DashboardNavbar.jsx
-
 import React, { useState } from "react";
 import logo from "../assets/logo.png";
 import {
-    FiMenu, FiX, FiHome, FiBriefcase, FiSend, FiCheckSquare,
-    FiAward, FiUsers, FiPlay, FiMessageCircle, FiGlobe,
-    FiHeadphones, FiClock, FiUser, FiSettings, FiLogOut,
-    FiChevronDown, FiShield,
+    FiMenu, FiX, FiHome, FiBriefcase, FiSend, FiCheckSquare, FiAward, FiUsers, FiPlay, FiMessageCircle, FiGlobe,
+    FiHeadphones, FiClock, FiUser, FiSettings, FiLogOut, FiChevronDown, FiShield,
 } from "react-icons/fi";
 import { useLocation, useNavigate, NavLink } from "react-router-dom";
 import NotificationBell from "../pages/dashboard/NotificationBell";
 import { useAuth } from "../context/AuthContext";
 
 const MENU_ITEMS = [
-    { id: 1,  title: "Dashboard", icon: <FiHome />,        path: "/dashboard" },
-    { id: 2,  title: "Wallet",    icon: <FiBriefcase />,   path: "/dashboard/wallet" },
-    { id: 3,  title: "Withdraw",  icon: <FiSend />,        path: "/dashboard/withdraw" },
-    { id: 4,  title: "Tasks",     icon: <FiCheckSquare />, path: "/dashboard/tasks" },
-    { id: 5,  title: "Rewards",   icon: <FiAward />,       path: "/dashboard/rewards" },
-    { id: 6,  title: "Referral",  icon: <FiUsers />,       path: "/dashboard/referral" },
-    { id: 7,  title: "Videos",    icon: <FiPlay />,        path: "/dashboard/videos" },
-    { id: 8,  title: "Channel",   icon: <FiMessageCircle />, path: null, external: "https://whatsapp.com/channel/your-channel-link-here" },
-    { id: 9,  title: "Community", icon: <FiGlobe />,       path: null, external: "https://chat.whatsapp.com/your-group-link-here" },
-    { id: 10, title: "Support",   icon: <FiHeadphones />,  path: "/dashboard/support" },
-    { id: 11, title: "History",   icon: <FiClock />,       path: "/dashboard/history" },
+    { id: 1, title: "Dashboard", icon: <FiHome />, path: "/dashboard" },
+    { id: 2, title: "Wallet", icon: <FiBriefcase />, path: "/dashboard/wallet" },
+    { id: 3, title: "Withdraw", icon: <FiSend />, path: "/dashboard/withdraw" },
+    { id: 4, title: "Tasks", icon: <FiCheckSquare />, path: "/dashboard/tasks" },
+    { id: 5, title: "Packages", icon: <FiAward />, path: "/dashboard/packages" },
+    { id: 6, title: "Referral", icon: <FiUsers />, path: "/dashboard/referral" },
+    { id: 7, title: "Videos", icon: <FiPlay />, path: "/dashboard/videos" },
+    { id: 8, title: "Channel", icon: <FiMessageCircle />, path: null, external: "https://whatsapp.com/channel/your-channel-link-here" },
+    { id: 9, title: "Community", icon: <FiGlobe />, path: null, external: "https://chat.whatsapp.com/your-group-link-here" },
+    { id: 10, title: "Support", icon: <FiHeadphones />, path: "/dashboard/support" },
+    { id: 11, title: "History", icon: <FiClock />, path: "/dashboard/history" },
 ];
 
 const DashboardNavbar = () => {
@@ -117,7 +113,7 @@ const DashboardNavbar = () => {
                         className="absolute right-4 top-4 w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center text-slate-500 hover:bg-slate-200 transition-all cursor-pointer">
                         <FiX className="text-lg" />
                     </button>
-                    <img src={logo} alt="DarazClick" loading="lazy" className="w-32 mt-1" />
+                    <img src={logo} alt="DarazClick" onClick={()=> navigate('/dashboard')} loading="lazy" className="w-32 mt-1 cursor-pointer" />
                     <span className="text-slate-400 text-xs mt-2 font-semibold tracking-widest uppercase block">
                         User Panel
                     </span>
@@ -139,10 +135,9 @@ const DashboardNavbar = () => {
                             <NavLink key={item.id} to={item.path} end={item.path === "/dashboard"}
                                 onClick={() => setSidebarOpen(false)}
                                 className={({ isActive }) =>
-                                    `flex items-center gap-4 px-4 py-3 rounded-2xl text-sm font-semibold transition-all duration-200 cursor-pointer mb-1 ${
-                                        isActive
-                                            ? "bg-gradient-to-r from-[#FF6B00] to-[#E91E8C] text-white shadow-md shadow-orange-200"
-                                            : "text-slate-500 hover:bg-orange-50 hover:text-[#FF6B00]"
+                                    `flex items-center gap-4 px-4 py-3 rounded-2xl text-sm font-semibold transition-all duration-200 cursor-pointer mb-1 ${isActive
+                                        ? "bg-gradient-to-r from-[#FF6B00] to-[#E91E8C] text-white shadow-md shadow-orange-200"
+                                        : "text-slate-500 hover:bg-orange-50 hover:text-[#FF6B00]"
                                     }`
                                 }>
                                 <span className="text-xl">{item.icon}</span>

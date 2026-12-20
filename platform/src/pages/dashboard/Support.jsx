@@ -1,5 +1,3 @@
-// src/pages/dashboard/Support.jsx
-
 import React, { useState, useEffect } from "react";
 import logo from "../../assets/logo.png";
 import {
@@ -11,7 +9,6 @@ import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 
 // ─── Support Option Card ──────────────────────────────────────
-// <a> tag ki jagah <button> — Dashboard ka handleNav double trigger nahi karega
 const SupportCard = ({ icon, title, subtitle, btnText, href, btnColor }) => {
   const handleClick = () => {
     if (href) window.open(href, "_blank", "noopener,noreferrer");
@@ -42,7 +39,6 @@ const Support = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // "fetch" naam se conflict tha — loadSettings naam diya
     const loadSettings = async () => {
       try {
         const res = await api.get("/settings");

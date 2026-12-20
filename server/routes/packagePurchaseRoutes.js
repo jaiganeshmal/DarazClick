@@ -14,9 +14,9 @@ const Notification = require('../models/Notification');
 // ── User: Submit purchase request ─────────────────────────────
 // POST /api/package-requests/submit
 router.post('/submit', protect, upload.single('paymentProof'), async (req, res) => {
-    const { packageId, paymentMethod, paymentAccount } = req.body;
+    const { packageId, paymentMethod, paymentAccount, transactionId } = req.body;
 
-    if (!packageId || !paymentMethod || !paymentAccount) {
+    if (!packageId || !paymentMethod || !paymentAccount || !transactionId) {
         return res.status(400).json({ success: false, message: 'Please provide all payment details' });
     }
 
@@ -37,6 +37,12 @@ router.post('/submit', protect, upload.single('paymentProof'), async (req, res) 
             return res.status(400).json({ success: false, message: 'You already have a pending request for this package' });
         }
 
+        // Check if transaction ID already used
+        const duplicateTxn = await PackagePurchaseRequest.findOne({ transactionId });
+        if (duplicateTxn) {
+            return res.status(400).json({ success: false, message: 'This Transaction ID has already been used' });
+        }
+
         let paymentProof = '';
         if (req.file) {
             paymentProof = req.file.path; // Cloudinary URL
@@ -49,6 +55,7 @@ router.post('/submit', protect, upload.single('paymentProof'), async (req, res) 
             paymentMethod,
             paymentAccount,
             paymentProof,
+            transactionId,
         });
 
         return res.status(201).json({

@@ -1,5 +1,3 @@
-// src/pages/admin/ManageNotifications.jsx
-
 import React, { useState, useEffect } from "react";
 import {
     FiZap, FiPlus, FiEdit2, FiTrash2, FiX,
@@ -8,6 +6,7 @@ import {
 import api from "../../services/api";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
+import toast from "react-hot-toast";
 
 const EMPTY_FORM = { text: "", active: true };
 
@@ -75,15 +74,15 @@ const ManageNotifications = () => {
     const [deleteId, setDeleteId] = useState(null);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
-    const [error, setError] = useState("");
 
+    // fetchNotifs
     const fetchNotifs = async () => {
         setLoading(true);
         try {
             const res = await api.get("/admin/notifications");
             setNotifs(res.data.data || []);
         } catch (err) {
-            setError(err.response?.data?.message || "Something went wrong");
+            toast.error(err.response?.data?.message || "Something went wrong");
         } finally {
             setLoading(false);
         }
@@ -91,40 +90,46 @@ const ManageNotifications = () => {
 
     useEffect(() => { fetchNotifs(); }, []);
 
+    // handleSave
     const handleSave = async (form) => {
         setSaving(true);
         try {
             if (modal?._id) {
                 const res = await api.put(`/admin/notifications/${modal._id}`, form);
                 setNotifs(prev => prev.map(n => n._id === modal._id ? res.data.data : n));
+                toast.success("Notification updated successfully!");
             } else {
                 const res = await api.post("/admin/notifications", form);
                 setNotifs(prev => [res.data.data, ...prev]);
+                toast.success("Notification added successfully!");
             }
             setModal(null);
         } catch (err) {
-            setError(err.response?.data?.message || "Something went wrong");
+            toast.error(err.response?.data?.message || "Something went wrong");
         } finally {
             setSaving(false);
         }
     };
 
+    // toggleActive
     const toggleActive = async (id, current) => {
         try {
             await api.put(`/admin/notifications/${id}`, { active: !current });
             setNotifs(prev => prev.map(n => n._id === id ? { ...n, active: !current } : n));
         } catch (err) {
-            setError(err.response?.data?.message || "Something went wrong");
+            toast.error(err.response?.data?.message || "Something went wrong");
         }
     };
 
+    // handleDelete
     const handleDelete = async (id) => {
         try {
             await api.delete(`/admin/notifications/${id}`);
             setNotifs(prev => prev.filter(n => n._id !== id));
             setDeleteId(null);
+            toast.success("Notification deleted successfully!");
         } catch (err) {
-            setError(err.response?.data?.message || "Something went wrong");
+            toast.error(err.response?.data?.message || "Something went wrong");
         }
     };
 
@@ -154,10 +159,6 @@ const ManageNotifications = () => {
             )}
 
             <div className="flex flex-col gap-5">
-
-                {error && (
-                    <div className="bg-red-50 border border-red-200 text-red-500 text-sm px-4 py-3 rounded-2xl">{error}</div>
-                )}
 
                 {/* STATS */}
                 <div className="grid grid-cols-3 gap-4">
@@ -218,41 +219,41 @@ const ManageNotifications = () => {
                                         </tr>
                                     ))
                                 ) : notifs.length === 0 ? (
-                                <tr><td colSpan={5} className="text-center py-12 text-slate-400 text-sm">No notifications yet.</td></tr>
-                ) : notifs.map((n, i) => (
-                                <tr key={n._id} className="border-t border-slate-50 hover:bg-slate-50/60 transition-colors">
-                                    <td className="px-5 py-4 text-slate-400 text-xs">{i + 1}</td>
-                                    <td className="px-5 py-4">
-                                        <div className="flex items-center gap-2">
-                                            <div className={`w-2 h-2 rounded-full flex-shrink-0 ${n.active ? "bg-emerald-400" : "bg-slate-300"}`} />
-                                            <span className="text-slate-700 font-medium text-sm">{n.text}</span>
-                                        </div>
-                                    </td>
-                                    <td className="px-5 py-4 text-slate-400 text-xs">
-                                        {new Date(n.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
-                                    </td>
-                                    <td className="px-5 py-4">
-                                        <span className={`text-xs font-semibold px-3 py-1 rounded-full ${n.active ? "bg-emerald-100 text-emerald-600" : "bg-red-100 text-red-500"
-                                            }`}>{n.active ? "Active" : "Inactive"}</span>
-                                    </td>
-                                    <td className="px-5 py-4">
-                                        <div className="flex items-center gap-2">
-                                            <button onClick={() => toggleActive(n._id, n.active)}
-                                                className={`text-2xl cursor-pointer transition-colors ${n.active ? "text-emerald-500" : "text-slate-300"}`}>
-                                                {n.active ? <FiToggleRight /> : <FiToggleLeft />}
-                                            </button>
-                                            <button onClick={() => setModal(n)}
-                                                className="w-8 h-8 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center hover:bg-amber-100 transition-all cursor-pointer">
-                                                <FiEdit2 className="text-base" />
-                                            </button>
-                                            <button onClick={() => setDeleteId(n._id)}
-                                                className="w-8 h-8 rounded-xl bg-red-50 text-red-500 flex items-center justify-center hover:bg-red-100 transition-all cursor-pointer">
-                                                <FiTrash2 className="text-base" />
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
-                ))}
+                                    <tr><td colSpan={5} className="text-center py-12 text-slate-400 text-sm">No notifications yet.</td></tr>
+                                ) : notifs.map((n, i) => (
+                                    <tr key={n._id} className="border-t border-slate-50 hover:bg-slate-50/60 transition-colors">
+                                        <td className="px-5 py-4 text-slate-400 text-xs">{i + 1}</td>
+                                        <td className="px-5 py-4">
+                                            <div className="flex items-center gap-2">
+                                                <div className={`w-2 h-2 rounded-full flex-shrink-0 ${n.active ? "bg-emerald-400" : "bg-slate-300"}`} />
+                                                <span className="text-slate-700 font-medium text-sm">{n.text}</span>
+                                            </div>
+                                        </td>
+                                        <td className="px-5 py-4 text-slate-400 text-xs">
+                                            {new Date(n.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                                        </td>
+                                        <td className="px-5 py-4">
+                                            <span className={`text-xs font-semibold px-3 py-1 rounded-full ${n.active ? "bg-emerald-100 text-emerald-600" : "bg-red-100 text-red-500"
+                                                }`}>{n.active ? "Active" : "Inactive"}</span>
+                                        </td>
+                                        <td className="px-5 py-4">
+                                            <div className="flex items-center gap-2">
+                                                <button onClick={() => toggleActive(n._id, n.active)}
+                                                    className={`text-2xl cursor-pointer transition-colors ${n.active ? "text-emerald-500" : "text-slate-300"}`}>
+                                                    {n.active ? <FiToggleRight /> : <FiToggleLeft />}
+                                                </button>
+                                                <button onClick={() => setModal(n)}
+                                                    className="w-8 h-8 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center hover:bg-amber-100 transition-all cursor-pointer">
+                                                    <FiEdit2 className="text-base" />
+                                                </button>
+                                                <button onClick={() => setDeleteId(n._id)}
+                                                    className="w-8 h-8 rounded-xl bg-red-50 text-red-500 flex items-center justify-center hover:bg-red-100 transition-all cursor-pointer">
+                                                    <FiTrash2 className="text-base" />
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ))}
                             </tbody>
                         </table>
                     </div>

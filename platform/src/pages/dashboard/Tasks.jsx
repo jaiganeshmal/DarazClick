@@ -1,7 +1,7 @@
-// src/pages/dashboard/Tasks.jsx
-
 import React, { useState, useEffect } from "react";
 import api from "../../services/api";
+import toast from "react-hot-toast";
+import Skeleton from "react-loading-skeleton";
 
 const STAR_LABELS = ["", "Poor", "Fair", "Good", "Very Good", "Excellent"];
 
@@ -29,7 +29,7 @@ const ImageModal = ({ src, onClose }) => {
 // ── Star Picker ───────────────────────────────────────────────
 const StarPicker = ({ value, onChange }) => (
   <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
-    {[1,2,3,4,5].map(s => (
+    {[1, 2, 3, 4, 5].map(s => (
       <button key={s} type="button" onClick={() => onChange(s)} style={{
         background: "none", border: "none", cursor: "pointer", padding: 4,
         fontSize: 30, lineHeight: 1, transition: "transform 0.15s",
@@ -47,7 +47,7 @@ const StarPicker = ({ value, onChange }) => (
 
 const StarDisplay = ({ value }) => (
   <div style={{ display: "flex", gap: 2 }}>
-    {[1,2,3,4,5].map(s => (
+    {[1, 2, 3, 4, 5].map(s => (
       <span key={s} style={{ fontSize: 13 }}>{s <= value ? "⭐" : "☆"}</span>
     ))}
   </div>
@@ -82,8 +82,8 @@ const CompletedCard = ({ task }) => (
 
 // ── Rating Task ───────────────────────────────────────────────
 const RatingTask = ({ task, index, onComplete, onImageOpen }) => {
-  const [stars, setStars]   = useState(0);
-  const [done, setDone]     = useState(false);
+  const [stars, setStars] = useState(0);
+  const [done, setDone] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async () => {
@@ -188,11 +188,11 @@ const RatingTask = ({ task, index, onComplete, onImageOpen }) => {
 
 // ── Video Task ────────────────────────────────────────────────
 const VideoTask = ({ task, index, onComplete }) => {
-  const [watched, setWatched]   = useState(false);
+  const [watched, setWatched] = useState(false);
   const [videoOpen, setVideoOpen] = useState(false);
-  const [stars, setStars]       = useState(0);
-  const [done, setDone]         = useState(false);
-  const [loading, setLoading]   = useState(false);
+  const [stars, setStars] = useState(0);
+  const [done, setDone] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   const handleSubmit = async () => {
     if (!watched || stars === 0) return;
@@ -206,9 +206,9 @@ const VideoTask = ({ task, index, onComplete }) => {
     return <CompletedCard task={{ ...task, userRating: task.userRating || stars }} />;
   }
 
-  const canSubmit  = watched && stars > 0;
+  const canSubmit = watched && stars > 0;
   // Video source from API
-  const videoSrc   = task.videoFile || task.videoUrl || null;
+  const videoSrc = task.videoFile || task.videoUrl || null;
 
   return (
     <div style={{ background: "#fff", border: "1px solid #e8e5e0", borderRadius: 22, overflow: "hidden" }}>
@@ -347,14 +347,163 @@ const VideoTask = ({ task, index, onComplete }) => {
   );
 };
 
+// ── Link Task ─────────────────────────────────────────────────
+// ── Link Task ─────────────────────────────────────────────────
+const LinkTask = ({ task, index, onComplete }) => {
+  const [linkOpened, setLinkOpened] = useState(false);
+  const [stars, setStars] = useState(0);
+  const [done, setDone] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async () => {
+    if (!linkOpened || stars === 0) return;
+    setLoading(true);
+    await onComplete(task._id || task.id, stars);
+    setDone(true);
+    setLoading(false);
+  };
+
+  if (task.completed || done) {
+    return <CompletedCard task={{ ...task, userRating: task.userRating || stars }} />;
+  }
+
+  const canSubmit = linkOpened && stars > 0;
+
+  return (
+    <div style={{ background: "#fff", border: "1px solid #e8e5e0", borderRadius: 22, overflow: "hidden" }}>
+      <div style={{ height: 3, background: "linear-gradient(90deg,#10b981,#059669)" }} />
+      <div style={{ padding: 18 }}>
+
+        {/* Header */}
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <span style={{
+              width: 22, height: 22, borderRadius: "50%", background: "#f0fdf4",
+              color: "#059669", fontSize: 11, fontWeight: 700,
+              display: "flex", alignItems: "center", justifyContent: "center",
+            }}>{index + 1}</span>
+            <span style={{
+              display: "inline-flex", alignItems: "center", gap: 5,
+              fontSize: 12, fontWeight: 600, padding: "5px 11px",
+              borderRadius: 99, background: "#f0fdf4", color: "#059669",
+            }}>🔗 Explore Task</span>
+          </div>
+          <span style={{ fontSize: 17, fontWeight: 700, color: "#1a1a1a" }}>+Rs {task.earning}</span>
+        </div>
+
+        {/* Title */}
+        <div style={{ fontSize: 16, fontWeight: 700, color: "#1a1a1a", marginBottom: 8 }}>{task.title}</div>
+
+        {/* Step 1 — Image click karne pe URL open */}
+        {task.productImage ? (
+          <a
+            href={task.link}
+            target="_blank"
+            rel="noreferrer"
+            onClick={() => setTimeout(() => setLinkOpened(true), 500)}
+            style={{ display: "block", textDecoration: "none", marginBottom: 14 }}
+          >
+            <div style={{
+              width: "100%", aspectRatio: "4/3", borderRadius: 14, overflow: "hidden",
+              background: "#f1eeea", position: "relative", cursor: "pointer",
+            }}>
+              <img src={task.productImage} alt={task.title} loading="lazy" style={{
+                width: "100%", height: "100%", objectFit: "cover", display: "block",
+              }} />
+              <div style={{
+                position: "absolute", inset: 0,
+                background: linkOpened ? "rgba(16,185,129,0.15)" : "rgba(0,0,0,0.15)",
+                display: "flex", alignItems: "center", justifyContent: "center",
+              }}>
+                {linkOpened ? (
+                  <div style={{
+                    background: "#10b981", color: "white", borderRadius: 99,
+                    padding: "8px 16px", fontSize: 13, fontWeight: 700,
+                  }}>✓ Link Opened</div>
+                ) : (
+                  <div style={{
+                    background: "rgba(0,0,0,0.6)", color: "white", borderRadius: 99,
+                    padding: "8px 16px", fontSize: 13, fontWeight: 700,
+                  }}>👆 Tap to Open</div>
+                )}
+              </div>
+            </div>
+          </a>
+        ) : (
+          <a
+            href={task.link}
+            target="_blank"
+            rel="noreferrer"
+            onClick={() => setTimeout(() => setLinkOpened(true), 500)}
+            style={{
+              display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
+              background: linkOpened ? "#ecfdf5" : "#16a34a",
+              color: linkOpened ? "#10b981" : "white",
+              borderRadius: 14, padding: "14px",
+              fontSize: 14, fontWeight: 700, textDecoration: "none",
+              marginBottom: 14, border: linkOpened ? "1px solid #a7f3d0" : "none",
+            }}
+          >
+            {linkOpened ? "✓ Link Opened" : "🔗 Tap to Open Link"}
+          </a>
+        )}
+
+        {/* Step 2 — Rate */}
+        <div style={{
+          borderRadius: 14, padding: 14, marginBottom: 14,
+          background: !linkOpened ? "#f8f7f4" : stars > 0 ? "#ecfdf5" : "#fffbf5",
+          border: !linkOpened ? "1px solid #e8e5e0" : stars > 0 ? "1px solid #a7f3d0" : "1px solid #fde68a",
+          opacity: !linkOpened ? 0.55 : 1, transition: "opacity 0.3s",
+        }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: linkOpened ? 10 : 0 }}>
+            <div style={{
+              width: 32, height: 32, borderRadius: 10, flexShrink: 0,
+              background: stars > 0 ? "#10b981" : linkOpened ? "#f59e0b" : "#e2dfd8",
+              color: linkOpened || stars > 0 ? "white" : "#7c7a73",
+              display: "flex", alignItems: "center", justifyContent: "center",
+              fontSize: 12, fontWeight: 700,
+            }}>{stars > 0 ? "✓" : "2"}</div>
+            <div style={{ fontSize: 13, fontWeight: 600, color: stars > 0 ? "#065f46" : "#92400e" }}>
+              Rate your experience
+            </div>
+          </div>
+          {linkOpened && (
+            <>
+              <StarPicker value={stars} onChange={setStars} />
+              {stars > 0 && (
+                <p style={{ fontSize: 13, fontWeight: 600, color: "#b45309", marginTop: 4 }}>
+                  {STAR_LABELS[stars]}
+                </p>
+              )}
+            </>
+          )}
+        </div>
+
+        {/* Submit */}
+        <button onClick={handleSubmit} disabled={!canSubmit || loading} style={{
+          width: "100%", padding: 15, border: "none", borderRadius: 14,
+          fontSize: 14, fontWeight: 700,
+          cursor: canSubmit && !loading ? "pointer" : "not-allowed",
+          display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
+          transition: "all 0.2s",
+          background: canSubmit ? "linear-gradient(135deg,#10b981,#059669)" : "#f1f0ed",
+          color: canSubmit ? "white" : "#b0aaa2",
+          boxShadow: canSubmit ? "0 6px 20px rgba(16,185,129,0.35)" : "none",
+        }}>
+          🔗 {loading ? "Submitting..." : canSubmit ? `Submit & Earn Rs ${task.earning}` : "Complete steps above"}
+        </button>
+      </div>
+    </div>
+  );
+};
+
 // ── Main Tasks ────────────────────────────────────────────────
 const Tasks = () => {
-  const [tasks, setTasks]           = useState([]);
-  const [dayInfo, setDayInfo]       = useState(null);
+  const [tasks, setTasks] = useState([]);
+  const [dayInfo, setDayInfo] = useState(null);
   const [packageName, setPackageName] = useState("");
   const [packageLevel, setPackageLevel] = useState(0);
-  const [loading, setLoading]       = useState(true);
-  const [error, setError]           = useState("");
+  const [loading, setLoading] = useState(true);
   const [modalImage, setModalImage] = useState(null);
 
   useEffect(() => {
@@ -374,7 +523,7 @@ const Tasks = () => {
           setPackageLevel(dashRes.data.data.level || 0);
         }
       } catch (err) {
-        setError(err.response?.data?.message || "Failed to load tasks");
+        toast.error(err.response?.data?.message || "Failed to submit task");
       } finally {
         setLoading(false);
       }
@@ -397,20 +546,26 @@ const Tasks = () => {
         }, 1500);
       }
     } catch (err) {
-      alert(err.response?.data?.message || "Failed to submit task");
+      toast.error(err.response?.data?.message || "Failed to submit task");
     }
   };
 
-  const completed      = tasks.filter(t => t.completed).length;
-  const total          = tasks.length;
-  const totalEarned    = tasks.filter(t => t.completed).reduce((s, t) => s + t.earning, 0);
+  const completed = tasks.filter(t => t.completed).length;
+  const total = tasks.length;
+  const totalEarned = tasks.filter(t => t.completed).reduce((s, t) => s + t.earning, 0);
   const pendingEarning = tasks.filter(t => !t.completed).reduce((s, t) => s + t.earning, 0);
-  const pct            = total > 0 ? Math.round((completed / total) * 100) : 0;
+  const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
 
   if (loading) {
     return (
-      <div style={{ minHeight: "100vh", background: "#f8f7f4", display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <p style={{ color: "#64748b", fontWeight: 700 }}>Loading Tasks...</p>
+      <div style={{ minHeight: "100vh", background: "#f8f7f4" }}>
+        <div style={{ maxWidth: 520, margin: "0 auto", padding: "20px 16px 40px", display: "flex", flexDirection: "column", gap: 16 }}>
+          <Skeleton height={160} borderRadius={24} baseColor="#FFE8D6" highlightColor="#FFD0B5" />
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 10 }}>
+            {[1, 2, 3].map(i => <Skeleton key={i} height={64} borderRadius={12} />)}
+          </div>
+          {[1, 2, 3].map(i => <Skeleton key={i} height={320} borderRadius={22} />)}
+        </div>
       </div>
     );
   }
@@ -454,13 +609,6 @@ const Tasks = () => {
       <ImageModal src={modalImage} onClose={() => setModalImage(null)} />
 
       <div style={{ maxWidth: 520, margin: "0 auto", padding: "20px 16px 40px", display: "flex", flexDirection: "column", gap: 16 }}>
-
-        {/* Error */}
-        {error && (
-          <div style={{ background: "#fee2e2", border: "1px solid #fca5a5", borderRadius: 14, padding: "12px 16px", color: "#dc2626", fontSize: 14 }}>
-            {error}
-          </div>
-        )}
 
         {/* ── Header Card ── */}
         <div style={{
@@ -524,8 +672,8 @@ const Tasks = () => {
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 10 }}>
           {[
             { icon: "⏳", label: "Remaining", value: total - completed, color: "#ef4444", bg: "#fff0ee" },
-            { icon: "✅", label: "Done",      value: completed,          color: "#10b981", bg: "#ecfdf5" },
-            { icon: "💰", label: "Earned",    value: `Rs ${totalEarned}`, color: "#7c3aed", bg: "#f5f3ff" },
+            { icon: "✅", label: "Done", value: completed, color: "#10b981", bg: "#ecfdf5" },
+            { icon: "💰", label: "Earned", value: `Rs ${totalEarned}`, color: "#7c3aed", bg: "#f5f3ff" },
           ].map(s => (
             <div key={s.label} style={{
               background: "#fff", border: "1px solid #e8e5e0", borderRadius: 12,
@@ -549,8 +697,10 @@ const Tasks = () => {
           {tasks.map((task, i) =>
             task.type === "Rating" ? (
               <RatingTask key={task._id || task.id} task={task} index={i} onComplete={handleComplete} onImageOpen={setModalImage} />
-            ) : (
+            ) : task.type === "Video" ? (
               <VideoTask key={task._id || task.id} task={task} index={i} onComplete={handleComplete} />
+            ) : (
+              <LinkTask key={task._id || task.id} task={task} index={i} onComplete={handleComplete} />
             )
           )}
         </div>

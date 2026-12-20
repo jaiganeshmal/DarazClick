@@ -1,5 +1,3 @@
-// src/pages/admin/Users.jsx
-
 import React, { useState, useEffect } from "react";
 import {
   FiSearch, FiUsers, FiEye, FiEdit2, FiCheckCircle,
@@ -9,6 +7,7 @@ import {
 import api from "../../services/api";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
+import toast from "react-hot-toast";
 
 const PER_PAGE = 5;
 
@@ -344,7 +343,6 @@ const Users = () => {
   const [totalUsers, setTotalUsers] = useState(0);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
 
   const fetchUsers = async (p = 1, q = "", s = "All") => {
     setLoading(true);
@@ -357,7 +355,7 @@ const Users = () => {
       setTotalPages(d.totalPages || 1);
       setTotalUsers(d.total || (d.users || d || []).length);
     } catch (err) {
-      setError(err.response?.data?.message || "Something went wrong");
+      toast.error(err.response?.data?.message || "Something went wrong");
     } finally {
       setLoading(false);
     }
@@ -383,8 +381,9 @@ const Users = () => {
       const res = await api.put(`/admin/users/${id}`, form);
       setUsers(prev => prev.map(u => u._id === id ? { ...u, ...res.data.data } : u));
       setEditUser(null);
+      toast.success("User updated successfully!");
     } catch (err) {
-      setError(err.response?.data?.message || "Something went wrong");
+      toast.error(err.response?.data?.message || "Something went wrong");
     } finally {
       setSaving(false);
     }
@@ -395,8 +394,9 @@ const Users = () => {
     try {
       await api.patch(`/admin/users/${id}/status`, { status: newStatus });
       setUsers(prev => prev.map(u => u._id === id ? { ...u, status: newStatus } : u));
+      toast.success(newStatus === "banned" ? "User banned." : "User activated.");
     } catch (err) {
-      setError(err.response?.data?.message || "Something went wrong");
+      toast.error(err.response?.data?.message || "Something went wrong");
     }
   };
 
@@ -405,8 +405,9 @@ const Users = () => {
     try {
       await api.delete(`/admin/users/${id}`);
       setUsers(prev => prev.filter(u => u._id !== id));
+      toast.success("User deleted successfully.");
     } catch (err) {
-      setError(err.response?.data?.message || "Something went wrong");
+       toast.error(err.response?.data?.message || "Something went wrong");
     }
   };
 
@@ -416,12 +417,6 @@ const Users = () => {
       {editUser && <EditModal user={editUser} onClose={() => setEditUser(null)} onSave={handleSave} saving={saving} />}
 
       <div className="flex flex-col gap-5">
-
-        {error && (
-          <div className="bg-red-50 border border-red-200 text-red-500 text-sm px-4 py-3 rounded-2xl">
-            {error}
-          </div>
-        )}
 
         {/* STATS */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">

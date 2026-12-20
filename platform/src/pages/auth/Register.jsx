@@ -1,22 +1,52 @@
-// src/pages/auth/Register.jsx
-
 import React, { useState, useEffect } from "react";
 import logo from "../../assets/logo.png";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { FiUser, FiMail, FiPhone, FiLock, FiChevronDown, FiGift } from "react-icons/fi";
 import api from "../../services/api";
+import toast from "react-hot-toast";
 
 const COUNTRY_CODES = [
-  { code: "+92", flag: "🇵🇰", name: "Pakistan" },
-  { code: "+1",  flag: "🇺🇸", name: "USA"      },
-  { code: "+44", flag: "🇬🇧", name: "UK"       },
-  { code: "+91", flag: "🇮🇳", name: "India"    },
-  { code: "+971",flag: "🇦🇪", name: "UAE"      },
-  { code: "+966",flag: "🇸🇦", name: "Saudi Arabia" },
-  { code: "+61", flag: "🇦🇺", name: "Australia"},
-  { code: "+49", flag: "🇩🇪", name: "Germany"  },
-  { code: "+33", flag: "🇫🇷", name: "France"   },
-  { code: "+86", flag: "🇨🇳", name: "China"    },
+  { code: "+92",  flag: "🇵🇰", name: "Pakistan" },
+  { code: "+1",   flag: "🇺🇸", name: "USA" },
+  { code: "+1",   flag: "🇨🇦", name: "Canada" },
+  { code: "+44",  flag: "🇬🇧", name: "UK" },
+  { code: "+91",  flag: "🇮🇳", name: "India" },
+  { code: "+880", flag: "🇧🇩", name: "Bangladesh" },
+  { code: "+94",  flag: "🇱🇰", name: "Sri Lanka" },
+  { code: "+977", flag: "🇳🇵", name: "Nepal" },
+  { code: "+93",  flag: "🇦🇫", name: "Afghanistan" },
+  { code: "+971", flag: "🇦🇪", name: "UAE" },
+  { code: "+966", flag: "🇸🇦", name: "Saudi Arabia" },
+  { code: "+974", flag: "🇶🇦", name: "Qatar" },
+  { code: "+973", flag: "🇧🇭", name: "Bahrain" },
+  { code: "+968", flag: "🇴🇲", name: "Oman" },
+  { code: "+965", flag: "🇰🇼", name: "Kuwait" },
+  { code: "+962", flag: "🇯🇴", name: "Jordan" },
+  { code: "+20",  flag: "🇪🇬", name: "Egypt" },
+  { code: "+90",  flag: "🇹🇷", name: "Turkey" },
+  { code: "+61",  flag: "🇦🇺", name: "Australia" },
+  { code: "+64",  flag: "🇳🇿", name: "New Zealand" },
+  { code: "+49",  flag: "🇩🇪", name: "Germany" },
+  { code: "+33",  flag: "🇫🇷", name: "France" },
+  { code: "+39",  flag: "🇮🇹", name: "Italy" },
+  { code: "+34",  flag: "🇪🇸", name: "Spain" },
+  { code: "+31",  flag: "🇳🇱", name: "Netherlands" },
+  { code: "+46",  flag: "🇸🇪", name: "Sweden" },
+  { code: "+41",  flag: "🇨🇭", name: "Switzerland" },
+  { code: "+7",   flag: "🇷🇺", name: "Russia" },
+  { code: "+86",  flag: "🇨🇳", name: "China" },
+  { code: "+81",  flag: "🇯🇵", name: "Japan" },
+  { code: "+82",  flag: "🇰🇷", name: "South Korea" },
+  { code: "+65",  flag: "🇸🇬", name: "Singapore" },
+  { code: "+60",  flag: "🇲🇾", name: "Malaysia" },
+  { code: "+66",  flag: "🇹🇭", name: "Thailand" },
+  { code: "+63",  flag: "🇵🇭", name: "Philippines" },
+  { code: "+62",  flag: "🇮🇩", name: "Indonesia" },
+  { code: "+27",  flag: "🇿🇦", name: "South Africa" },
+  { code: "+234", flag: "🇳🇬", name: "Nigeria" },
+  { code: "+254", flag: "🇰🇪", name: "Kenya" },
+  { code: "+55",  flag: "🇧🇷", name: "Brazil" },
+  { code: "+52",  flag: "🇲🇽", name: "Mexico" },
 ];
 
 const Register = () => {
@@ -32,8 +62,6 @@ const Register = () => {
   });
   const [countryCode, setCountryCode] = useState(COUNTRY_CODES[0]);
   const [showDropdown, setShowDropdown] = useState(false);
-  const [error, setError]     = useState("");
-  const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
@@ -50,11 +78,9 @@ const Register = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.firstName || !form.lastName || !form.email || !form.phone || !form.password) {
-      setError("Please fill out all required fields");
+      toast.error("Please fill out all required fields");
       return;
     }
-    setError("");
-    setSuccess("");
     setLoading(true);
 
     try {
@@ -75,10 +101,10 @@ const Register = () => {
 
       await api.post("/auth/register", registrationPayload);
 
-      setSuccess("Account created. Awaiting admin approval.");
-      setTimeout(() => navigate("/"), 2000);
+      toast.success("Account created successfully! You can now login.");
+      setTimeout(() => navigate("/"), 1500);
     } catch (err) {
-      setError(
+      toast.error(
         err.response?.data?.message ||
         err.response?.data?.errors?.[0]?.msg ||
         "Something went wrong during registration."
@@ -135,13 +161,6 @@ const Register = () => {
 
               <h1 className="text-4xl font-extrabold text-slate-900">Create Account 🚀</h1>
               <p className="text-slate-400 mt-3 text-base">Register your DarazCLick account</p>
-
-              {error && (
-                <div className="p-3 bg-red-50 text-red-500 rounded-xl text-sm border border-red-100 mt-4">{error}</div>
-              )}
-              {success && (
-                <div className="p-3 bg-green-50 text-green-600 rounded-xl text-sm border border-green-100 mt-4">{success}</div>
-              )}
 
               <form onSubmit={handleSubmit} className="mt-8 space-y-5">
 

@@ -49,7 +49,8 @@ const {
   adminLogout,
 } = require('../controllers/adminController');
 
-const { getSettings, updateSettings } = require('../controllers/settingsController');
+const { getSettings, updateSettings } = require('../controllers/SettingsController');
+const Package = require('../models/Package');
 
 // Public Admin Password Recovery Routes
 router.post('/forgot-password', adminForgotPassword);
@@ -81,6 +82,27 @@ router.post('/packages', createPackage);
 router.post('/packages/:id/tasks', upload.single('file'), addTaskToPackage); // Generic upload to handle image or video
 router.put('/packages/:id', updatePackage);
 router.delete('/packages/:id', deletePackage);
+
+router.delete('/packages/:id/tasks/:taskId',  async (req, res) => {
+  try {
+    const pkg = await Package.findById(req.params.id);
+    if (!pkg) return res.status(404).json({ success: false, message: 'Package not found' });
+
+    pkg.tasks = pkg.tasks.filter(t => t._id.toString() !== req.params.taskId);
+
+    const dayGroups = {};
+    pkg.tasks.forEach(t => {
+      const d = t.day || 1;
+      dayGroups[d] = (dayGroups[d] || 0) + 1;
+    });
+    pkg.dailyTasks = pkg.tasks.length > 0 ? Math.max(...Object.values(dayGroups)) : 0;
+
+    await pkg.save();
+    return res.status(200).json({ success: true, message: 'Task deleted', data: pkg });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: 'Server error deleting task' });
+  }
+});
 
 // 5. Hierarchy Levels CRUD
 router.get('/levels', getAllLevels);

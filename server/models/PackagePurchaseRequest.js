@@ -26,6 +26,11 @@ const PackagePurchaseRequestSchema = new mongoose.Schema({
     type: String,
     required: true,
   },
+  transactionId: {
+    type: String,
+    required: true,
+    unique: true,
+  },
   paymentProof: {
     type: String, // Cloudinary URL of screenshot
     default: '',
@@ -39,10 +44,10 @@ const PackagePurchaseRequestSchema = new mongoose.Schema({
     type: String,
     default: '',
   },
-  createdAt: {
-    type: Date,
-    default: Date.now,
-  },
-});
+},
+ {
+    timestamps: true,
+  }
+);
 
 module.exports = mongoose.model('PackagePurchaseRequest', PackagePurchaseRequestSchema);

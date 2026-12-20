@@ -1,5 +1,3 @@
-// src/pages/dashboard/Rewards.jsx
-
 import React, { useState, useEffect } from "react";
 import {
   FiAward, FiUsers, FiZap,
@@ -10,6 +8,7 @@ import logo from "../../assets/logo.png";
 import api from "../../services/api";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
+import toast from "react-hot-toast";
 
 // ─── Payment Modal ────────────────────────────────────────────
 const PaymentModal = ({ pkg, onClose, onSubmitted, settings }) => {
@@ -17,10 +16,10 @@ const PaymentModal = ({ pkg, onClose, onSubmitted, settings }) => {
 
   const [paymentMethod, setPaymentMethod] = useState("Easypaisa");
   const [paymentAccount, setPaymentAccount] = useState("");
+  const [transactionId, setTransactionId] = useState("");
   const [proofFile, setProofFile] = useState(null);
   const [proofPreview, setProofPreview] = useState("");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
 
   const handleFileChange = (e) => {
     const file = e.target.files[0];
@@ -31,17 +30,23 @@ const PaymentModal = ({ pkg, onClose, onSubmitted, settings }) => {
   };
 
   const handleSubmit = async () => {
-    setError("");
     if (!paymentAccount.trim()) {
-      setError("Please enter your payment account number.");
+      toast.error("Please enter your payment account number.");
       return;
     }
+
+    if (!transactionId.trim()) {
+      toast.error("Please enter the transaction ID.");
+      return;
+    }
+
     setLoading(true);
     try {
       const formData = new FormData();
       formData.append("packageId", pkg._id);
       formData.append("paymentMethod", paymentMethod);
       formData.append("paymentAccount", paymentAccount);
+      formData.append("transactionId", transactionId.trim());
       if (proofFile) formData.append("paymentProof", proofFile);
 
       await api.post("/package-requests/submit", formData, {
@@ -50,7 +55,7 @@ const PaymentModal = ({ pkg, onClose, onSubmitted, settings }) => {
 
       onSubmitted(pkg);
     } catch (err) {
-      setError(err.response?.data?.message || "Submission failed. Please try again.");
+      toast.error(err.response?.data?.message || "Submission failed. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -113,8 +118,8 @@ const PaymentModal = ({ pkg, onClose, onSubmitted, settings }) => {
                   key={method}
                   onClick={() => setPaymentMethod(method)}
                   className={`flex-1 py-2.5 rounded-2xl text-sm font-bold border-2 transition-all cursor-pointer ${paymentMethod === method
-                      ? "border-orange-500 bg-orange-50 text-orange-600"
-                      : "border-slate-200 bg-slate-50 text-slate-400"
+                    ? "border-orange-500 bg-orange-50 text-orange-600"
+                    : "border-slate-200 bg-slate-50 text-slate-400"
                     }`}
                 >
                   {method}
@@ -159,6 +164,22 @@ const PaymentModal = ({ pkg, onClose, onSubmitted, settings }) => {
             />
           </div>
 
+          <div>
+            <p className="text-slate-600 text-xs font-semibold mb-2 uppercase tracking-wide">
+              Transaction ID
+            </p>
+            <input
+              type="text"
+              placeholder="e.g. TXN123456789"
+              value={transactionId}
+              onChange={(e) => setTransactionId(e.target.value)}
+              className="w-full border-2 border-slate-200 rounded-2xl px-4 py-3 text-sm text-slate-800 outline-none focus:border-orange-400 transition-all"
+            />
+            <p className="text-slate-400 text-xs mt-1.5">
+              Found in your payment app's transaction history/receipt
+            </p>
+          </div>
+
           {/* Screenshot Upload */}
           <div>
             <p className="text-slate-600 text-xs font-semibold mb-2 uppercase tracking-wide">
@@ -181,14 +202,6 @@ const PaymentModal = ({ pkg, onClose, onSubmitted, settings }) => {
               />
             )}
           </div>
-
-          {/* Error */}
-          {error && (
-            <div className="flex items-center gap-2 bg-red-50 border border-red-200 rounded-2xl px-4 py-3">
-              <FiAlertCircle className="text-red-500 flex-shrink-0" />
-              <p className="text-red-500 text-sm">{error}</p>
-            </div>
-          )}
 
           {/* Submit */}
           <button
@@ -244,7 +257,7 @@ const SubmittedModal = ({ pkg, onClose }) => {
             </div>
           </div>
           <p className="text-slate-400 text-sm">
-            Admin will verify your payment and activate the package within 24 hours.
+            Payment submitted successfully. Your package is currently pending verification. The verification process may take up to 2 hours. Once verified, your package will be activated automatically. Thank you for your patience.
           </p>
           <button
             onClick={onClose}
@@ -268,8 +281,8 @@ const LEVEL_COLORS = {
   5: "from-[#7B2FF7] to-[#E91E8C]",
 };
 
-// ─── Main Rewards ─────────────────────────────────────────────
-const Rewards = () => {
+// ─── Main Packages ─────────────────────────────────────────────
+const Packages = () => {
   const [user, setUser] = useState({ level: 0, referrals: 0, balance: 0 });
   const [packages, setPackages] = useState([]);
   const [myRequests, setMyRequests] = useState([]);
@@ -277,7 +290,6 @@ const Rewards = () => {
   const [paymentModal, setPaymentModal] = useState(null);
   const [submittedModal, setSubmitted] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
 
   useEffect(() => {
     const fetchData = async () => {
@@ -305,7 +317,7 @@ const Rewards = () => {
         }));
         setPackages(pkgsWithColor);
       } catch (err) {
-        setError(err.response?.data?.message || "Something went wrong");
+        toast.error(err.response?.data?.message || "Something went wrong");
       } finally {
         setLoading(false);
       }
@@ -349,12 +361,6 @@ const Rewards = () => {
           <div className="flex justify-center">
             <img src={logo} alt="DarazClick" loading="lazy" className="w-32 sm:w-36" />
           </div>
-
-          {error && (
-            <div className="bg-red-50 border border-red-200 text-red-500 text-sm px-4 py-3 rounded-2xl">
-              {error}
-            </div>
-          )}
 
           {/* STATS */}
           <div className="flex gap-3">
@@ -408,8 +414,8 @@ const Rewards = () => {
                   <div
                     key={pkg._id}
                     className={`bg-white rounded-3xl overflow-hidden shadow-sm border-2 ${isActive ? "border-emerald-300" :
-                        isPending ? "border-amber-300" :
-                          "border-slate-100"
+                      isPending ? "border-amber-300" :
+                        "border-slate-100"
                       }`}
                   >
                     {/* Header */}
@@ -452,9 +458,9 @@ const Rewards = () => {
                     {/* Stats */}
                     <div className="px-4 py-3 grid grid-cols-3 gap-2">
                       {[
-                        { label: "Daily Tasks", value: pkg.dailyTasks },
-                        { label: "Per Task", value: `Rs ${pkg.taskReward}` },
-                        { label: "Daily Earning", value: `Rs ${pkg.dailyTasks * pkg.taskReward}` },
+                        { label: "Daily Tasks", value: (pkg.tasks || []).length || pkg.dailyTasks || 0 },
+                        // { label: "Per Task", value: `Rs ${(pkg.tasks || [])[0]?.earning || pkg.taskReward || 0}` },
+                        // { label: "Daily Earning", value: `Rs ${(pkg.tasks || []).reduce((s, t) => s + Number(t.earning || 0), 0) || (pkg.dailyTasks * pkg.taskReward) || 0}` },
                       ].map((s) => (
                         <div key={s.label} className="bg-slate-50 rounded-xl px-3 py-2.5 text-center">
                           <p className="text-slate-400 text-xs">{s.label}</p>
@@ -508,4 +514,4 @@ const Rewards = () => {
   );
 };
 
-export default Rewards;
+export default Packages;

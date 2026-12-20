@@ -14,7 +14,7 @@ export const AuthProvider = ({ children }) => {
     const storedToken = localStorage.getItem("token");
     if (storedToken) {
       setToken(storedToken);
-      // ✅ localStorage se user nahi — database se fresh fetch karo
+
       api.get("/user/profile", {
         headers: { Authorization: `Bearer ${storedToken}` }
       })
@@ -46,7 +46,6 @@ export const AuthProvider = ({ children }) => {
       setToken(receivedToken);
       setUser(receivedUser);
 
-      // ✅ Sirf token save karo — user nahi
       localStorage.setItem("token", receivedToken);
 
       if (receivedUser.isAdmin === true) {
@@ -69,7 +68,7 @@ export const AuthProvider = ({ children }) => {
     } catch (err) {
       console.error(err);
     } finally {
-      localStorage.removeItem("token"); // ✅ sirf token remove
+      localStorage.removeItem("token"); // ✅  token remove
       setToken(null);
       setUser(null);
       navigate("/");

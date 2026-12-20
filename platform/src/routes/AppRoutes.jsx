@@ -1,15 +1,13 @@
-// src/routes/AppRoutes.jsx
-
 import React, { Suspense, lazy } from "react";
 import { Routes, Route } from "react-router-dom";
 
-// ── LAYOUTS & SHIELDS (eager — hamesha chahiye) ───────────────
+// ── LAYOUTS & SHIELDS  ───────────────
 import DashboardLayout from "../layouts/DashboardLayout";
 import AdminLayout from "../layouts/AdminLayout";
 import ProtectedRoute from "./ProtectedRoute";
 import AdminProtectedRoute from "./AdminProtectedRoute";
 
-// ── AUTH (eager — first load pe chahiye) ─────────────────────
+// ── AUTH  ─────────────────────
 import Login from "../pages/auth/Login";
 import Register from "../pages/auth/Register";
 import ForgotPassword from "../pages/auth/ForgotPassword";
@@ -24,7 +22,7 @@ const Profile      = lazy(() => import("../pages/dashboard/Profile"));
 const Wallet       = lazy(() => import("../pages/dashboard/Wallet"));
 const Withdraw     = lazy(() => import("../pages/dashboard/Withdraw"));
 const Tasks        = lazy(() => import("../pages/dashboard/Tasks"));
-const Rewards      = lazy(() => import("../pages/dashboard/Rewards"));
+const Packages      = lazy(() => import("../pages/dashboard/Packages"));
 const Referral     = lazy(() => import("../pages/dashboard/Referral"));
 const Videos       = lazy(() => import("../pages/dashboard/Videos"));
 const Support      = lazy(() => import("../pages/dashboard/Support"));
@@ -34,7 +32,7 @@ const History      = lazy(() => import("../pages/dashboard/History"));
 const AdminDashboard          = lazy(() => import("../pages/admin/AdminDashboard"));
 const AdminProfile            = lazy(() => import("../pages/admin/AdminProfile"));
 const Users                   = lazy(() => import("../pages/admin/Users"));
-const UserRequests             = lazy(() => import("../pages/admin/UserRequests"));
+// const UserRequests             = lazy(() => import("../pages/admin/UserRequests"));
 const ManagePackages           = lazy(() => import("../pages/admin/ManagePackages"));
 const ManageTasks              = lazy(() => import("../pages/admin/ManageTasks"));
 const TaskHistory              = lazy(() => import("../pages/admin/TaskHistory"));
@@ -79,7 +77,7 @@ const AppRoutes = () => {
           <Route path="wallet"  element={<Wallet />} />
           <Route path="withdraw"element={<Withdraw />} />
           <Route path="tasks"   element={<Tasks />} />
-          <Route path="rewards" element={<Rewards />} />
+          <Route path="packages" element={<Packages />} />
           <Route path="referral"element={<Referral />} />
           <Route path="videos"  element={<Videos />} />
           <Route path="support" element={<Support />} />
@@ -94,7 +92,7 @@ const AppRoutes = () => {
           <Route index                      element={<AdminDashboard />} />
           <Route path="profile"             element={<AdminProfile />} />
           <Route path="users"               element={<Users />} />
-          <Route path="user-requests"       element={<UserRequests />} />
+          {/* <Route path="user-requests"       element={<UserRequests />} /> */}
           <Route path="packages"            element={<ManagePackages />} />
           <Route path="tasks"               element={<ManageTasks />} />
           <Route path="task-history"        element={<TaskHistory />} />

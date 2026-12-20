@@ -1,5 +1,3 @@
-// src/pages/dashboard/Wallet.jsx
-
 import React, { useState, useEffect } from "react";
 import logo from "../../assets/logo.png";
 import { useNavigate } from "react-router-dom";

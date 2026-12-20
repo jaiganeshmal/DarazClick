@@ -1,6 +1,4 @@
-// src/pages/dashboard/Dashboard.jsx
-
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, Fragment } from "react";
 import logo from "../../assets/logo.png";
 import { useNavigate } from "react-router-dom";
 import Skeleton from "react-loading-skeleton";
@@ -27,17 +25,18 @@ const formatTime = (dateStr) => {
 };
 
 const QUICK_ACTIONS = [
-  { id: 1,  label: "Wallet",    icon: <FiBriefcase />,    path: "wallet",    external: false, shadow: "shadow-red-200",    bg: "bg-gradient-to-br from-[#FF6B00] to-[#FF4500]"      },
-  { id: 2,  label: "Withdraw",  icon: <FiSend />,         path: "withdraw",  external: false, shadow: "shadow-blue-200",   bg: "bg-gradient-to-br from-[#0EA5E9] to-[#2563EB]"      },
-  { id: 3,  label: "Tasks",     icon: <FiCheckSquare />,  path: "tasks",     external: false, shadow: "shadow-[#FF6B00]/20", bg: "bg-gradient-to-br from-[#E91E8C] to-[#7B2FF7]" },
-  { id: 4,  label: "Rewards",   icon: <FiAward />,        path: "rewards",   external: false, shadow: "shadow-amber-200",  bg: "bg-gradient-to-br from-[#FBBF24] to-[#F59E0B]"  },
-  { id: 5,  label: "Referral",  icon: <FiUsers />,        path: "referral",  external: false, shadow: "shadow-emerald-200",bg: "bg-gradient-to-br from-[#10B981] to-[#059669]" },
-  { id: 6,  label: "Videos",    icon: <FiPlay />,         path: "videos",    external: false, shadow: "shadow-blue-200",   bg: "bg-gradient-to-br from-[#3B82F6] to-[#1D4ED8]"     },
-  { id: 7,  label: "Channel",   icon: <FiMessageCircle />,path: "https://whatsapp.com/channel/your-channel-link-here", external: true, shadow: "shadow-green-200", bg: "bg-gradient-to-br from-[#22C55E] to-[#16A34A]"  },
-  { id: 8,  label: "Community", icon: <FiGlobe />,        path: "https://chat.whatsapp.com/your-group-link-here",      external: true, shadow: "shadow-teal-200",  bg: "bg-gradient-to-br from-[#2DD4BF] to-[#059669]" },
-  { id: 9,  label: "Support",   icon: <FiHeadphones />,   path: "support",   external: false, shadow: "shadow-[#FF6B00]/20", bg: "bg-gradient-to-br from-[#FB923C] to-[#EA580C]"},
-  { id: 10, label: "History",   icon: <FiClock />,        path: "history",   external: false, shadow: "shadow-indigo-200", bg: "bg-gradient-to-br from-[#A855F7] to-[#7B2FF7]"},
+  { id: 1, label: "Wallet", icon: <FiBriefcase />, path: "wallet", external: false, color: "#FF6B00" },
+  { id: 2, label: "Withdraw", icon: <FiSend />, path: "withdraw", external: false, color: "#0EA5E9" },
+  { id: 3, label: "Tasks", icon: <FiCheckSquare />, path: "tasks", external: false, color: "#E91E8C" },
+  { id: 4, label: "Videos", icon: <FiPlay />, path: "videos", external: false, color: "#3B82F6" },
+  { id: 5, label: "History", icon: <FiClock />, path: "history", external: false, color: "#A855F7" },
+  { id: 6, label: "Support", icon: <FiHeadphones />, path: "support", external: false, color: "#FB923C" },
+  { id: 7, label: "Community", icon: <FiGlobe />, path: "https://chat.whatsapp.com/your-group-link-here", external: true, color: "#2DD4BF" },
+  { id: 8, label: "Channel", icon: <FiMessageCircle />, path: "https://whatsapp.com/channel/your-channel-link-here", external: true, color: "#22C55E" },
+  { id: 9, label: "Referral", icon: <FiUsers />, path: "referral", external: false, color: "#10B981" },
 ];
+
+const CENTER_ACTION = { label: "Packages", icon: <FiAward />, path: "packages", external: false, color: "#FBBF24" };
 
 // ─── Dashboard Skeleton ───────────────────────────────────────
 const DashboardSkeleton = () => (
@@ -55,13 +54,27 @@ const DashboardSkeleton = () => (
     {/* Quick Actions label */}
     <div>
       <Skeleton width={120} height={12} borderRadius={6} />
-      <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4 lg:gap-5 mt-3">
-        {Array(10).fill(0).map((_, i) => (
-          <div key={i} className="bg-white rounded-2xl flex flex-col items-center gap-2.5 py-5 px-2 shadow-md">
-            <Skeleton width={56} height={56} borderRadius={16} />
-            <Skeleton width={50} height={12} borderRadius={6} />
-          </div>
-        ))}
+      <div style={{ position: "relative", width: "min(340px, 90vw)", aspectRatio: "1", margin: "1rem auto 0" }}>
+        {/* Center circle */}
+        <div style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)" }}>
+          <Skeleton width={82} height={82} borderRadius={999} />
+        </div>
+        {/* 9 outer circles */}
+        {Array(9).fill(0).map((_, i) => {
+          const angleDeg = -90 + (360 / 9) * i;
+          const angleRad = (angleDeg * Math.PI) / 180;
+          const xPct = 50 + 40.5 * Math.cos(angleRad);
+          const yPct = 50 + 40.5 * Math.sin(angleRad);
+          return (
+            <div key={i} style={{
+              position: "absolute",
+              left: `calc(${xPct}% - 28px)`,
+              top: `calc(${yPct}% - 28px)`,
+            }}>
+              <Skeleton width={56} height={56} borderRadius={999} />
+            </div>
+          );
+        })}
       </div>
     </div>
   </div>
@@ -69,8 +82,8 @@ const DashboardSkeleton = () => (
 
 // ─── Transaction Modal ────────────────────────────────────────
 const TransactionModal = ({ onClose, balance, transactions = [] }) => {
-  const totalIn  = transactions.filter(t => t.type === "credit").reduce((s, t) => s + t.amount, 0);
-  const totalOut = transactions.filter(t => t.type === "debit").reduce((s, t)  => s + t.amount, 0);
+  const totalIn = transactions.filter(t => t.type === "credit").reduce((s, t) => s + t.amount, 0);
+  const totalOut = transactions.filter(t => t.type === "debit").reduce((s, t) => s + t.amount, 0);
 
   return (
     <div
@@ -104,8 +117,8 @@ const TransactionModal = ({ onClose, balance, transactions = [] }) => {
 
           <div className="grid grid-cols-2 gap-2 mt-2">
             {[
-              { label: "Total Received",  value: `Rs ${totalIn.toLocaleString()}`,  color: "text-emerald-300" },
-              { label: "Total Withdrawn", value: `Rs ${totalOut.toLocaleString()}`, color: "text-rose-300"    },
+              { label: "Total Received", value: `Rs ${totalIn.toLocaleString()}`, color: "text-emerald-300" },
+              { label: "Total Withdrawn", value: `Rs ${totalOut.toLocaleString()}`, color: "text-rose-300" },
             ].map(s => (
               <div key={s.label} className="bg-white/15 rounded-2xl px-3 py-3 text-center">
                 <p className="text-white/60 text-xs font-semibold mb-1">{s.label}</p>
@@ -126,22 +139,20 @@ const TransactionModal = ({ onClose, balance, transactions = [] }) => {
           {transactions.map((tx) => (
             <div key={tx._id || tx.id}
               className="flex items-center gap-3 bg-slate-50 rounded-2xl px-4 py-3">
-              <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-white text-base font-bold flex-shrink-0 ${
-                tx.type === "credit"
-                  ? "bg-gradient-to-br from-[#10B981] to-[#059669]"
-                  : "bg-gradient-to-br from-[#FF6B00] to-[#FF4500]"
-              }`}>
+              <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-white text-base font-bold flex-shrink-0 ${tx.type === "credit"
+                ? "bg-gradient-to-br from-[#10B981] to-[#059669]"
+                : "bg-gradient-to-br from-[#FF6B00] to-[#FF4500]"
+                }`}>
                 {tx.type === "credit" ? "↓" : "↑"}
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-slate-700 font-semibold text-sm truncate">{tx.label}</p>
                 <p className="text-slate-400 text-xs mt-0.5">{formatDate(tx.createdAt)} · {formatTime(tx.createdAt)}</p>
               </div>
-              <div className={`flex-shrink-0 px-3 py-1.5 rounded-xl text-sm font-extrabold ${
-                tx.type === "credit"
-                  ? "bg-emerald-50 text-emerald-600"
-                  : "bg-rose-50 text-rose-500"
-              }`}>
+              <div className={`flex-shrink-0 px-3 py-1.5 rounded-xl text-sm font-extrabold ${tx.type === "credit"
+                ? "bg-emerald-50 text-emerald-600"
+                : "bg-rose-50 text-rose-500"
+                }`}>
                 {tx.type === "credit" ? "+" : "−"}Rs {tx.amount.toLocaleString()}
               </div>
             </div>
@@ -175,7 +186,7 @@ const AnnouncementBar = ({ text }) => (
 
 // ─── Balance Card ─────────────────────────────────────────────
 const BalanceCard = ({ balance, username, tickerNotifs = [], transactions = [] }) => {
-  const [index, setIndex]     = useState(0);
+  const [index, setIndex] = useState(0);
   const [visible, setVisible] = useState(true);
   const [showModal, setModal] = useState(false);
 
@@ -222,10 +233,10 @@ const BalanceCard = ({ balance, username, tickerNotifs = [], transactions = [] }
                 style={{ background: "linear-gradient(to left, rgba(255,255,255,0.12) 0%, transparent 100%)" }} />
               <div className="flex items-center gap-1.5 pl-4 pr-3 py-2.5 flex-shrink-0 z-20">
                 <span className="w-2 h-2 rounded-full bg-emerald-300 animate-pulse" />
-                <span className="text-emerald-300 text-xs font-bold uppercase tracking-wide">Live</span>
+                <span className="text-emerald-300 text-sm font-bold uppercase tracking-wide">Live</span>
               </div>
               <div className="w-px h-4 bg-white/30 flex-shrink-0 z-20" />
-              <p className="text-white text-xs sm:text-sm font-medium py-2.5 px-4 flex-1 truncate z-20"
+              <p className="text-white text-sm sm:text-base font-semibold py-2.5 px-4 flex-1 truncate z-20"
                 style={{
                   opacity: visible ? 1 : 0,
                   transform: visible ? "translateY(0)" : "translateY(5px)",
@@ -243,16 +254,256 @@ const BalanceCard = ({ balance, username, tickerNotifs = [], transactions = [] }
   );
 };
 
-// ─── Action Card ──────────────────────────────────────────────
-const ActionCard = ({ item, onClick }) => (
-  <button onClick={() => onClick(item)}
-    className="bg-white rounded-2xl flex flex-col items-center gap-2.5 py-5 px-2 sm:py-6 lg:py-7 cursor-pointer border-none w-full shadow-md hover:-translate-y-1 hover:shadow-lg active:scale-95 transition-all duration-200">
-    <div className={`w-12 h-12 sm:w-14 sm:h-14 lg:w-16 lg:h-16 rounded-2xl flex items-center justify-center text-white text-xl sm:text-2xl lg:text-3xl shadow-lg ${item.bg} ${item.shadow}`}>
-      {item.icon}
+const CircularActions = ({ onNav }) => {
+  const total = QUICK_ACTIONS.length;
+  const [active, setActive] = useState(null);
+
+  return (
+    <div
+      style={{
+        display: "flex",
+        justifyContent: "center",
+        alignItems: "center",
+        padding: "1rem 0",
+      }}
+    >
+     <style>{`
+  .action-icon-btn {
+    transition: transform .3s ease;
+  }
+
+  .action-icon-btn:hover {
+    transform: translate(-50%, -50%) scale(1.05) !important;
+  }
+
+  .action-icon-btn .icon-inner {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    transition: all .3s ease;
+  }
+
+  .action-icon-btn:hover .icon-inner {
+    transform: translateY(-23px) scale(1.45);
+      color: #4B5563;
+    filter:
+      drop-shadow(0 0 10px rgba(255,255,255,1))
+      drop-shadow(0 4px 8px rgba(0,0,0,.30));
+  }
+      .action-icon-btn:hover .icon-inner,
+.action-icon-btn:hover .icon-inner svg {
+  color: #374151 !important;
+}
+
+  @keyframes glowPulse {
+    0% {
+      box-shadow:
+        0 0 0 0px #FBBF2440,
+        0 4px 20px #FBBF2440;
+    }
+
+    50% {
+      box-shadow:
+        0 0 0 12px #FBBF2415,
+        0 4px 20px #FBBF2460;
+    }
+
+    100% {
+      box-shadow:
+        0 0 0 0px #FBBF2440,
+        0 4px 20px #FBBF2440;
+    }
+  }
+
+  .center-btn {
+    animation: glowPulse 2s ease-in-out infinite;
+    transition: transform .3s ease;
+  }
+
+  .center-btn:hover {
+    transform: translate(-50%, -50%) scale(1.12);
+  }
+
+  @keyframes pulseGlow {
+    0% {
+      box-shadow: 0 0 0 0 rgba(255,255,255,.4);
+    }
+
+    50% {
+      box-shadow: 0 0 0 10px rgba(255,255,255,0);
+    }
+
+    100% {
+      box-shadow: 0 0 0 0 rgba(255,255,255,0);
+    }
+  }
+`}</style>
+
+      <div
+        style={{
+          position: "relative",
+          width: "min(400px, 95vw)",
+          aspectRatio: "1",
+        }}
+      >
+        {/* Ring */}
+        <svg
+          style={{
+            position: "absolute",
+            inset: 0,
+            width: "100%",
+            height: "100%",
+            zIndex: 0,
+          }}
+          viewBox="0 0 340 340"
+        >
+          <circle
+            cx="170"
+            cy="170"
+            r="138"
+            fill="none"
+            stroke="rgba(0,0,0,0.08)"
+            strokeWidth="1.5"
+            strokeDasharray="6 5"
+          />
+        </svg>
+
+        {/* Center Button */}
+        <button
+          className="center-btn"
+          onClick={() => onNav(CENTER_ACTION)}
+          style={{
+            position: "absolute",
+            top: "50%",
+            left: "50%",
+            transform: "translate(-50%, -50%)",
+            width: "90px",
+            height: "90px",
+            background:
+              "linear-gradient(135deg, #FBBF24, #F59E0B)",
+            borderRadius: "50%",
+            border: "none",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 4,
+            cursor: "pointer",
+            zIndex: 10,
+            boxShadow:
+              "0 0 0 10px #FBBF2418, 0 4px 20px #FBBF2440",
+          }}
+        >
+          <FiAward
+            style={{
+              fontSize: "26px",
+              color: "#fff",
+            }}
+          />
+
+          <span
+            style={{
+              fontSize: "10px",
+              fontWeight: 600,
+              color: "#fff",
+            }}
+          >
+            Packages
+          </span>
+        </button>
+
+        {/* Outer Actions */}
+        {QUICK_ACTIONS.map((item, i) => {
+          const angleDeg = -90 + (360 / total) * i;
+          const angleRad = (angleDeg * Math.PI) / 180;
+
+          const radius = 40;
+
+          const xPct =
+            50 + radius * Math.cos(angleRad);
+
+          const yPct =
+            50 + radius * Math.sin(angleRad);
+
+          return (
+            <Fragment key={item.id}>
+              <button
+                className="action-icon-btn"
+                onClick={() => {
+                  setActive(item.id);
+                  onNav(item);
+                }}
+                style={{
+                  position: "absolute",
+                  left: `${xPct}%`,
+                  top: `${yPct}%`,
+                  overflow: "visible",
+
+                  width: "52px",
+                  height: "52px",
+
+                  background: item.color,
+                  borderRadius: "50%",
+                  border: "none",
+
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+
+                  transform:
+                    active === item.id
+                      ? "translate(-50%, -50%) scale(1.15)"
+                      : "translate(-50%, -50%)",
+
+                  zIndex:
+                    active === item.id ? 20 : 5,
+
+                  animation:
+                    active === item.id
+                      ? "pulseGlow 1.2s infinite"
+                      : "none",
+
+                  cursor: "pointer",
+                }}
+              >
+                <span
+                  className="icon-inner"
+                  style={{
+                    color: "#fff",
+                    fontSize: "26px",
+                    lineHeight: 1,
+                  }}
+                >
+                  {item.icon}
+                </span>
+              </button>
+
+              <div
+                style={{
+                  position: "absolute",
+                  left: `${xPct}%`,
+                  top: `${yPct}%`,
+                  transform:
+                    "translate(-50%, 38px)",
+
+                  width: "70px",
+                  textAlign: "center",
+                  fontSize: "11px",
+                  fontWeight: 700,
+                  color: "#222",
+                }}
+              >
+                {item.label}
+              </div>
+            </Fragment>
+          );
+        })}
+      </div>
     </div>
-    <span className="text-slate-800 font-semibold text-xs sm:text-sm lg:text-base">{item.label}</span>
-  </button>
-);
+  );
+};
 
 // ─── Main Dashboard ───────────────────────────────────────────
 const Dashboard = () => {
@@ -311,11 +562,7 @@ const Dashboard = () => {
           <BalanceCard balance={balance} username={username} tickerNotifs={tickerNotifs} transactions={transactions} />
           <div>
             <p className="text-xs font-bold tracking-widest text-[#FF6B00]/60 uppercase mb-3">Quick Actions</p>
-            <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4 lg:gap-5">
-              {QUICK_ACTIONS.map((item) => (
-                <ActionCard key={item.id} item={item} onClick={handleNav} />
-              ))}
-            </div>
+            <CircularActions onNav={handleNav} />
           </div>
           {popups.length > 0 && <LoginPopup popups={popups} />}
         </div>

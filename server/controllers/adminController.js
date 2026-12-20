@@ -195,12 +195,12 @@ const deleteUser = async (req, res) => {
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found' });
     }
- 
+
     const userId = req.params.id;
- 
+
     // Delete user
     await User.findByIdAndDelete(userId);
- 
+
     // Delete all related data
     await Promise.all([
       TaskCompletion.deleteMany({ userId }),
@@ -211,7 +211,7 @@ const deleteUser = async (req, res) => {
       }),
       Notification.deleteMany({ userId }),
     ]);
- 
+
     return res.status(200).json({
       success: true,
       message: 'User and all related records deleted completely',
@@ -388,7 +388,7 @@ const createPackage = async (req, res) => {
 
 const addTaskToPackage = async (req, res) => {
   const packageId = req.params.id;
-  const { title, type, earning, day } = req.body;  // ✅ day add karo
+  const { title, type, earning, day, link } = req.body;
 
   if (!title || !type || !earning) {
     return res.status(400).json({ success: false, message: 'Please provide task title, type, and earning' });
@@ -396,6 +396,10 @@ const addTaskToPackage = async (req, res) => {
 
   if (!day || parseInt(day) < 1) {
     return res.status(400).json({ success: false, message: 'Please provide a valid day number (min 1)' });
+  }
+
+  if (type === 'Link' && !link) {
+    return res.status(400).json({ success: false, message: 'Please provide a URL link for Link type task' });
   }
 
   try {
@@ -412,6 +416,8 @@ const addTaskToPackage = async (req, res) => {
         productImage = req.file.path;
       } else if (type === 'Video') {
         videoFile = req.file.path;
+      } else if (type === 'Link') {
+        productImage = req.file.path;  // Link task me bhi productImage me save karo
       }
     }
 
@@ -420,6 +426,7 @@ const addTaskToPackage = async (req, res) => {
       title,
       productImage,
       videoFile,
+      link: type === 'Link' ? link : '',
       earning: parseFloat(earning),
       day: parseInt(day),   // ✅ day save karo
     };
@@ -634,8 +641,8 @@ const createVideo = async (req, res) => {
       title,
       videoUrl,
       earning: parseFloat(earning),
-      level:   parseInt(level) || 0,
-      day:     parseInt(day)   || 1, // ✅ day save
+      level: parseInt(level) || 0,
+      day: parseInt(day) || 1, // ✅ day save
     });
 
     return res.status(201).json({ success: true, message: 'Video uploaded successfully', data: video });

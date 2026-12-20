@@ -12,7 +12,7 @@ const generateUniqueReferralCode = async () => {
   const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
   let isUnique = false;
   let code = '';
-  
+
   while (!isUnique) {
     code = '';
     for (let i = 0; i < 6; i++) {
@@ -87,7 +87,7 @@ const register = async (req, res) => {
       country: country || "Pakistan",
       referralCode: personalReferralCode,
       referredBy: referredByUser ? referredByUser._id : null,
-      status: 'pending', // Requires admin approval to login
+      status: 'active', // Direct active — no admin approval needed
     });
 
     await newUser.save();
@@ -104,7 +104,7 @@ const register = async (req, res) => {
 
     return res.status(201).json({
       success: true,
-      message: 'Registration successful! Your account is pending administrator approval.',
+      message: 'Registration successful! You can now login.',
     });
   } catch (error) {
     console.error('Registration Error:', error);

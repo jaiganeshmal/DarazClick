@@ -1,10 +1,9 @@
-// src/pages/admin/ManageVideos.jsx
-
 import React, { useState, useRef, useEffect } from "react";
 import { FiVideo, FiPlus, FiTrash2, FiX, FiCheckCircle, FiPlay, FiEye, FiUpload, FiCalendar } from "react-icons/fi";
 import api from "../../services/api";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
+import toast from "react-hot-toast";
 
 // ─── Generate thumbnail ───────────────────────────────────────
 const generateThumb = (fileUrl) =>
@@ -62,7 +61,7 @@ const VideoModal = ({ onClose, onSave, saving }) => {
 
   const handleSave = async () => {
     if (!form.title || !file || !form.earning) return;
-    if (!form.day || Number(form.day) < 1) return alert("Please enter a valid Day number.");
+    if (!form.day || Number(form.day) < 1) return toast.error("Please enter a valid Day number.");
     const thumbUrl = preview ? await generateThumb(preview) : null;
     onSave({ ...form, file, fileName: file.name, fileUrl: preview, thumbUrl });
   };
@@ -172,7 +171,6 @@ const ManageVideos = () => {
   const [loading, setLoading]   = useState(true);
   const [saving, setSaving]     = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [error, setError]       = useState("");
 
   const fetchVideos = async () => {
     setLoading(true);
@@ -180,7 +178,7 @@ const ManageVideos = () => {
       const res = await api.get("/admin/videos");
       setVideos(res.data.data || []);
     } catch (err) {
-      setError(err.response?.data?.message || "Something went wrong");
+      toast.error(err.response?.data?.message || "Something went wrong");
     } finally {
       setLoading(false);
     }
@@ -205,8 +203,9 @@ const ManageVideos = () => {
 
       setVideos(prev => [res.data.data, ...prev]);
       setModal(false);
+      toast.success("Video uploaded successfully!");
     } catch (err) {
-      setError(err.response?.data?.message || "Upload failed");
+      toast.error(err.response?.data?.message || "Upload failed");
     } finally {
       setSaving(false);
     }
@@ -218,8 +217,9 @@ const ManageVideos = () => {
       await api.delete(`/admin/videos/${id}`);
       setVideos(prev => prev.filter(v => v._id !== id));
       setDeleteId(null);
+      toast.success("Video deleted successfully!");
     } catch (err) {
-      setError(err.response?.data?.message || "Delete failed");
+      toast.error(err.response?.data?.message || "Delete failed");
     } finally {
       setDeleting(false);
     }
@@ -275,9 +275,6 @@ const ManageVideos = () => {
       )}
 
       <div className="flex flex-col gap-5">
-        {error && (
-          <div className="bg-red-50 border border-red-200 text-red-500 text-sm px-4 py-3 rounded-2xl">{error}</div>
-        )}
 
         {/* STATS */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">

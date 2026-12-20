@@ -1,5 +1,3 @@
-// src/pages/dashboard/Profile.jsx
-
 import React, { useState, useEffect, useRef } from "react";
 import {
   FiUser, FiEdit, FiCheckCircle, FiLock,
@@ -10,6 +8,7 @@ import api from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
+import toast from "react-hot-toast";
 
 const TABS = [
   { key: "info", label: "Profile", icon: <FiUser /> },
@@ -103,8 +102,6 @@ const EditTab = ({ user, onUpdate }) => {
   // ✅ Image state
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState(user.profileImage || null);
-  const [saved, setSaved] = useState(false);
-  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const imageRef = useRef();
 
@@ -118,13 +115,11 @@ const EditTab = ({ user, onUpdate }) => {
     setImagePreview(URL.createObjectURL(file));
   };
 
+
   const handleSubmit = async (e) => {
     if (e) e.preventDefault();
     setLoading(true);
-    setError("");
-    setSaved(false);
     try {
-      // ✅ FormData — image bhi bhejo
       const formData = new FormData();
       formData.append("firstName", form.firstName);
       formData.append("lastName", form.lastName);
@@ -135,9 +130,9 @@ const EditTab = ({ user, onUpdate }) => {
         formData.append("profileImage", imageFile);
       }
       await onUpdate(formData);
-      setSaved(true);
+      toast.success("Profile updated successfully!");
     } catch (err) {
-      setError(err.response?.data?.message || "Failed to update profile details.");
+      toast.error(err.response?.data?.message || "Failed to update profile details.");
     } finally {
       setLoading(false);
     }
@@ -203,18 +198,6 @@ const EditTab = ({ user, onUpdate }) => {
         <input type="text" name="city" value={form.city} onChange={handle} placeholder="Enter your city" className={inputClass} />
       </div>
 
-      {error && (
-        <div className="bg-red-50 border border-red-200 rounded-2xl px-4 py-3">
-          <p className="text-red-500 text-sm font-semibold">{error}</p>
-        </div>
-      )}
-      {saved && (
-        <div className="bg-emerald-50 border border-emerald-200 rounded-2xl px-4 py-3 flex items-center gap-2">
-          <FiCheckCircle className="text-emerald-500 flex-shrink-0" />
-          <p className="text-emerald-600 text-sm font-semibold">Profile updated successfully!</p>
-        </div>
-      )}
-
       <button onClick={handleSubmit} disabled={loading}
         className="flex items-center justify-center gap-2 w-full py-4 rounded-2xl bg-gradient-to-r from-[#FF6B00] to-[#FF8C00] text-white font-bold text-base shadow-lg shadow-orange-200 hover:opacity-90 hover:scale-[1.02] active:scale-95 transition-all cursor-pointer disabled:opacity-50">
         <FiCheckCircle className="text-xl" /> {loading ? "Loading..." : "Save Changes"}
@@ -227,34 +210,30 @@ const EditTab = ({ user, onUpdate }) => {
 const PasswordTab = () => {
   const [form, setForm] = useState({ current: "", newPw: "", confirm: "" });
   const [show, setShow] = useState({ current: false, newPw: false, confirm: false });
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const handle = (e) => { setForm({ ...form, [e.target.name]: e.target.value }); setError(""); setSuccess(false); };
+  const handle = (e) => setForm({ ...form, [e.target.name]: e.target.value });   
   const toggle = (field) => setShow({ ...show, [field]: !show[field] });
 
   const handleSubmit = async () => {
-    if (!form.current) return setError("Enter your current password.");
-    if (form.newPw.length < 6) return setError("New password must be at least 6 characters.");
-    if (form.newPw !== form.confirm) return setError("Passwords do not match.");
+  if (!form.current) return toast.error("Enter your current password.");
+  if (form.newPw.length < 6) return toast.error("New password must be at least 6 characters.");
+  if (form.newPw !== form.confirm) return toast.error("Passwords do not match.");
 
-    setLoading(true);
-    setError("");
-    setSuccess(false);
-    try {
-      await api.put("/user/change-password", {
-        currentPassword: form.current,
-        newPassword: form.newPw,
-      });
-      setSuccess(true);
-      setForm({ current: "", newPw: "", confirm: "" });
-    } catch (err) {
-      setError(err.response?.data?.message || "Failed to update password.");
-    } finally {
-      setLoading(false);
-    }
-  };
+  setLoading(true);
+  try {
+    await api.put("/user/change-password", {
+      currentPassword: form.current,
+      newPassword: form.newPw,
+    });
+    toast.success("Password changed successfully!");
+    setForm({ current: "", newPw: "", confirm: "" });
+  } catch (err) {
+    toast.error(err.response?.data?.message || "Failed to update password.");
+  } finally {
+    setLoading(false);
+  }
+};
 
   const fields = [
     { key: "current", label: "Current Password", placeholder: "Enter current password" },
@@ -283,18 +262,6 @@ const PasswordTab = () => {
           </div>
         </div>
       ))}
-
-      {error && (
-        <div className="bg-red-50 border border-red-200 rounded-2xl px-4 py-3">
-          <p className="text-red-500 text-sm font-semibold">{error}</p>
-        </div>
-      )}
-      {success && (
-        <div className="bg-emerald-50 border border-emerald-200 rounded-2xl px-4 py-3 flex items-center gap-2">
-          <FiCheckCircle className="text-emerald-500 flex-shrink-0" />
-          <p className="text-emerald-600 text-sm font-semibold">Password changed successfully!</p>
-        </div>
-      )}
 
       <button onClick={handleSubmit} disabled={loading}
         className="flex items-center justify-center gap-2 w-full py-4 rounded-2xl bg-gradient-to-r from-slate-700 to-slate-900 text-white font-bold text-base hover:opacity-90 active:scale-95 transition-all cursor-pointer disabled:opacity-50">
@@ -400,9 +367,6 @@ const Profile = () => {
     profileImage: profile?.profileImage || null, // ✅ image
   };
 
-  // console.log(userObj);
-
-
   return (
     <div className="min-h-screen bg-slate-100 px-4 py-6 sm:px-6 lg:px-12 lg:py-10 font-sans">
       <div className="w-full max-w-md sm:max-w-xl lg:max-w-2xl mx-auto flex flex-col gap-5">
@@ -446,8 +410,8 @@ const Profile = () => {
             {TABS.map((tab) => (
               <button key={tab.key} onClick={() => setTab(tab.key)}
                 className={`flex-1 flex items-center justify-center gap-2 py-4 text-sm font-semibold transition-all cursor-pointer border-b-2 ${activeTab === tab.key
-                    ? "border-purple-500 text-[#FF6B00] bg-purple-50/50"
-                    : "border-transparent text-slate-400 hover:text-slate-600"
+                  ? "border-purple-500 text-[#FF6B00] bg-purple-50/50"
+                  : "border-transparent text-slate-400 hover:text-slate-600"
                   }`}>
                 <span className="text-base">{tab.icon}</span>
                 <span className="hidden sm:inline">{tab.label}</span>

@@ -1,14 +1,12 @@
-// src/pages/auth/VerifyOtp.jsx
-
 import React, { useState, useEffect, useRef } from "react";
 import logo from "../../assets/logo.png";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import api from "../../services/api";
+import toast from "react-hot-toast";
 
 const VerifyOtp = () => {
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
   const navigate = useNavigate();
   const location = useLocation();
   const inputRefs = useRef([]);
@@ -18,7 +16,7 @@ const VerifyOtp = () => {
 
   useEffect(() => {
     if (!email) {
-      setError("Please initiate the password reset process first.");
+      toast.error("Please initiate the password reset process first.");
     }
   }, [email]);
 
@@ -38,26 +36,24 @@ const VerifyOtp = () => {
     }
   };
 
+  // handleSubmit me changes
   const handleSubmit = async (e) => {
     e.preventDefault();
     const otpValue = otp.join("");
     if (otpValue.length < 6) {
-      setError("Please enter the full 6-digit verification code");
+      toast.error("Please enter the full 6-digit verification code");
       return;
     }
-    setError("");
     setLoading(true);
 
     try {
-      // ✅ Admin ya user — alag route
       const route = isAdmin ? "/admin/verify-otp" : "/auth/verify-otp";
       const response = await api.post(route, { email, otp: otpValue });
       const resetToken = response.data.data?.tempToken || response.data.tempToken || response.data.resetToken;
 
-      // ✅ isAdmin bhi pass karo reset page pe
       navigate("/reset-password", { state: { resetToken, isAdmin } });
     } catch (err) {
-      setError(err.response?.data?.message || "Invalid or expired verification code");
+      toast.error(err.response?.data?.message || "Invalid or expired verification code");
     } finally {
       setLoading(false);
     }
@@ -65,14 +61,12 @@ const VerifyOtp = () => {
 
   const handleResend = async () => {
     if (!email) return;
-    setError("");
     try {
-      // ✅ Admin ya user — alag resend route
       const route = isAdmin ? "/admin/forgot-password" : "/auth/forgot-password";
       await api.post(route, { email });
-      setError("A new verification code has been sent!");
+      toast.success("A new verification code has been sent!");
     } catch (err) {
-      setError(err.response?.data?.message || "Failed to resend code");
+      toast.error(err.response?.data?.message || "Failed to resend code");
     }
   };
 
@@ -101,12 +95,6 @@ const VerifyOtp = () => {
               to your email address: <strong>{email || "your email"}</strong>
             </p>
           </div>
-
-          {error && (
-            <div className="p-3 bg-red-50 text-red-500 rounded-xl text-sm border border-red-100 mb-6 text-center">
-              {error}
-            </div>
-          )}
 
           {/* OTP INPUTS */}
           <form onSubmit={handleSubmit}>

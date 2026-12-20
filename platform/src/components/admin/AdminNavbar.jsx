@@ -1,5 +1,3 @@
-// src/components/admin/AdminNavbar.jsx
-
 import React, { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { FiMenu, FiUser, FiChevronDown, FiSettings, FiLogOut } from "react-icons/fi";

@@ -1,5 +1,3 @@
-// src/pages/admin/AdminSiteSettings.jsx
-
 import React, { useState, useEffect } from "react";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
@@ -8,6 +6,7 @@ import {
   FiMail, FiGlobe, FiPhone, FiCheckCircle,
 } from "react-icons/fi";
 import api from "../../services/api";
+import toast from "react-hot-toast";
 
 const SettingInput = ({ label, name, placeholder, type = "text", icon, value, onChange }) => (
   <div>
@@ -60,8 +59,6 @@ const AdminSiteSettings = () => {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving]   = useState(false);
-  const [success, setSuccess] = useState(false);
-  const [error, setError]     = useState("");
 
   useEffect(() => {
     const fetchSettings = async () => {
@@ -79,7 +76,7 @@ const AdminSiteSettings = () => {
           supportEmail:      d.supportEmail      || "",
         });
       } catch (err) {
-        setError("Failed to load settings.");
+         toast.error("Failed to load settings.");
       } finally {
         setLoading(false);
       }
@@ -89,38 +86,24 @@ const AdminSiteSettings = () => {
 
   const handleChange = (e) => {
     setForm(prev => ({ ...prev, [e.target.name]: e.target.value }));
-    setSuccess(false);
-    setError("");
   };
 
   const handleSave = async () => {
-    setSaving(true);
-    setSuccess(false);
-    setError("");
-    try {
-      await api.put("/admin/settings", form);
-      setSuccess(true);
-      setTimeout(() => setSuccess(false), 3000);
-    } catch (err) {
-      setError(err.response?.data?.message || "Failed to save settings.");
-    } finally {
-      setSaving(false);
-    }
-  };
+  setSaving(true);
+  try {
+    await api.put("/admin/settings", form);
+    toast.success("Settings saved successfully!");
+  } catch (err) {
+    toast.error(err.response?.data?.message || "Failed to save settings.");
+  } finally {
+    setSaving(false);
+  }
+};
 
   if (loading) return <SiteSettingsSkeleton />;
 
   return (
     <div className="flex flex-col gap-5 max-w-2xl">
-
-      {error && (
-        <div className="bg-red-50 border border-red-200 text-red-500 text-sm px-4 py-3 rounded-2xl">{error}</div>
-      )}
-      {success && (
-        <div className="flex items-center gap-2 bg-emerald-50 border border-emerald-200 text-emerald-600 text-sm px-4 py-3 rounded-2xl">
-          <FiCheckCircle /> Settings saved successfully!
-        </div>
-      )}
 
       {/* Payment Numbers */}
       <div className="bg-white rounded-2xl shadow-sm overflow-hidden">

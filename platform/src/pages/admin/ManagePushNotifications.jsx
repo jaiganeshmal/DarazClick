@@ -1,5 +1,3 @@
-// src/pages/admin/ManagePushNotifications.jsx
-
 import React, { useState, useEffect } from "react";
 import {
     FiBell, FiPlus, FiEdit2, FiTrash2, FiX,
@@ -9,6 +7,7 @@ import {
 import api from "../../services/api";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
+import toast from "react-hot-toast";
 
 const TRIGGER_TYPES = [
     { value: "payment_incomplete", label: "Payment Not Verified", icon: "⚠️" },
@@ -135,15 +134,15 @@ const ManagePushNotifications = () => {
     const [sending, setSending] = useState(null);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
-    const [error, setError] = useState("");
 
+    // fetchNotifs
     const fetchNotifs = async () => {
         setLoading(true);
         try {
             const res = await api.get("/admin/push-notifications");
             setNotifs(res.data.data || []);
         } catch (err) {
-            setError(err.response?.data?.message || "Something went wrong");
+            toast.error(err.response?.data?.message || "Something went wrong");
         } finally {
             setLoading(false);
         }
@@ -151,45 +150,53 @@ const ManagePushNotifications = () => {
 
     useEffect(() => { fetchNotifs(); }, []);
 
+    // handleSave
     const handleSave = async (form) => {
         setSaving(true);
         try {
             if (modal?._id) {
                 const res = await api.put(`/admin/push-notifications/${modal._id}`, form);
                 setNotifs(prev => prev.map(n => n._id === modal._id ? res.data.data : n));
+                toast.success("Notification updated successfully!");
             } else {
                 const res = await api.post("/admin/push-notifications", form);
                 setNotifs(prev => [res.data.data, ...prev]);
+                toast.success("Notification added successfully!");
             }
             setModal(null);
         } catch (err) {
-            setError(err.response?.data?.message || "Something went wrong");
+            toast.error(err.response?.data?.message || "Something went wrong");
         } finally {
             setSaving(false);
         }
     };
 
+    // toggleActive
     const toggleActive = async (id, current) => {
         try {
-            const res = await api.put(`/admin/push-notifications/${id}`, { active: !current });
+            await api.put(`/admin/push-notifications/${id}`, { active: !current });
             setNotifs(prev => prev.map(n => n._id === id ? { ...n, active: !current } : n));
         } catch (err) {
-            setError(err.response?.data?.message || "Something went wrong");
+            toast.error(err.response?.data?.message || "Something went wrong");
         }
     };
 
+    // handleDelete
     const handleDelete = async (id) => {
         try {
             await api.delete(`/admin/push-notifications/${id}`);
             setNotifs(prev => prev.filter(n => n._id !== id));
             setDeleteId(null);
+            toast.success("Notification deleted successfully!");
         } catch (err) {
-            setError(err.response?.data?.message || "Something went wrong");
+            toast.error(err.response?.data?.message || "Something went wrong");
         }
     };
 
+    // handleSendNow — toast.success add karo
     const handleSendNow = (id) => {
         setSending(id);
+        toast.success("Notification sent!");
         setTimeout(() => setSending(null), 2000);
     };
 
@@ -220,10 +227,6 @@ const ManagePushNotifications = () => {
             )}
 
             <div className="flex flex-col gap-5">
-
-                {error && (
-                    <div className="bg-red-50 border border-red-200 text-red-500 text-sm px-4 py-3 rounded-2xl">{error}</div>
-                )}
 
                 {/* STATS */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">

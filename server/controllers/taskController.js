@@ -53,7 +53,7 @@ const getMyTasks = async (req, res) => {
     }
 
     // ✅ Both Rating AND Video tasks
-    const allTasks = pkg.tasks.filter((t) => t.type === 'Rating' || t.type === 'Video');
+    const allTasks = pkg.tasks.filter((t) => t.type === 'Rating' || t.type === 'Video' || t.type === 'Link');
 
     const totalDays = allTasks.length > 0
       ? Math.max(...allTasks.map(t => t.day || 1))
@@ -75,14 +75,39 @@ const getMyTasks = async (req, res) => {
     });
     const completedDayNumbers = completedDays.map(d => Number(d)).filter(Boolean);
 
-    // Find current day — lowest incomplete day
-    let currentDay = null;
-    for (let d = 1; d <= totalDays; d++) {
-      if (!completedDayNumbers.includes(d)) {
-        currentDay = d;
-        break;
-      }
-    }
+    // ✅ Real calendar day based logic
+const packagePurchasedAt = req.user.packagePurchasedAt;
+if (!packagePurchasedAt) {
+  return res.status(200).json({
+    success: true,
+    message: 'Package purchase date not found.',
+    data: [],
+    dayInfo: null,
+  });
+}
+
+// Aaj ka calendar day number (package purchase se kitne din guzre)
+const now = new Date();
+const purchaseDate = new Date(packagePurchasedAt);
+
+// Dono ko midnight pe set karo — sirf date compare karo
+now.setHours(0, 0, 0, 0);
+purchaseDate.setHours(0, 0, 0, 0);
+
+const msPerDay = 24 * 60 * 60 * 1000;
+const daysSincePurchase = Math.floor((now - purchaseDate) / msPerDay);
+
+// Aaj ka allowed day (1-based)
+const todayAllowedDay = Math.min(daysSincePurchase + 1, totalDays);
+
+// Current day — lowest incomplete day jo aaj tak allowed ho
+let currentDay = null;
+for (let d = 1; d <= todayAllowedDay; d++) {
+  if (!completedDayNumbers.includes(d)) {
+    currentDay = d;
+    break;
+  }
+}
 
     // All days completed
     if (!currentDay) {
@@ -110,6 +135,7 @@ const getMyTasks = async (req, res) => {
       title:        task.title,
       productImage: task.productImage || '',  // for Rating tasks
       videoFile:    task.videoFile    || '',  // for Video tasks
+      link:         task.link         || '',
       earning:      task.earning,
       day:          task.day || 1,
       completed:    completedTaskIds.includes(task._id.toString()),

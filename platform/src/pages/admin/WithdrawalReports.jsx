@@ -1,10 +1,9 @@
-// src/pages/admin/WithdrawalReports.jsx
-
 import React, { useState, useEffect } from "react";
 import { FiFileText, FiSearch, FiChevronLeft, FiChevronRight, FiDownload } from "react-icons/fi";
 import api from "../../services/api";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
+import toast from "react-hot-toast";
 
 const PER_PAGE = 5;
 
@@ -26,8 +25,8 @@ const WithdrawalReports = () => {
   const [totalPages, setTotalPages] = useState(1);
   const [stats, setStats] = useState({ total: 0, approved: 0, rejected: 0, totalPaid: 0 });
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
 
+  // fetchReports
   const fetchReports = async (p = 1, s = "All", m = "All") => {
     setLoading(true);
     try {
@@ -44,7 +43,7 @@ const WithdrawalReports = () => {
         totalPaid: d.totalPaid || 0,
       });
     } catch (err) {
-      setError(err.response?.data?.message || "Something went wrong");
+      toast.error(err.response?.data?.message || "Something went wrong");
     } finally {
       setLoading(false);
     }
@@ -61,10 +60,6 @@ const WithdrawalReports = () => {
 
   return (
     <div className="flex flex-col gap-5">
-
-      {error && (
-        <div className="bg-red-50 border border-red-200 text-red-500 text-sm px-4 py-3 rounded-2xl">{error}</div>
-      )}
 
       {/* STATS */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">

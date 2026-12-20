@@ -1,5 +1,3 @@
-// src/pages/admin/AdminPackagePurchases.jsx
-
 import React, { useState, useEffect } from "react";
 import {
   FiPackage, FiSearch, FiCheckCircle, FiXCircle,
@@ -8,6 +6,7 @@ import {
 import api from "../../services/api";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
+import toast from "react-hot-toast";
 
 const PER_PAGE = 10;
 
@@ -49,6 +48,7 @@ const DetailModal = ({ req, onClose, onApprove, onReject, loading }) => {
             ["Welcome Bonus", `Rs ${req.packageId?.welcomeBonus?.toLocaleString()}`],
             ["Payment Method", req.paymentMethod],
             ["Their Account", req.paymentAccount],
+            ["Transaction ID", req.transactionId || "—"],
             ["Phone", req.userId?.phone],
             ["Date", new Date(req.createdAt).toLocaleDateString("en-US", {
               month: "short", day: "numeric", year: "numeric",
@@ -162,7 +162,6 @@ const PurchaseRequests = () => {
   const [stats, setStats] = useState({ total: 0, pending: 0, approved: 0, rejected: 0 });
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
-  const [error, setError] = useState("");
 
   const fetchData = async (currentFilter = "All") => {
     setLoading(true);
@@ -185,7 +184,7 @@ const PurchaseRequests = () => {
         rejected: all.filter(r => r.status === "rejected").length,
       });
     } catch (err) {
-      setError(err.response?.data?.message || "Something went wrong");
+      toast.error(err.response?.data?.message || "Something went wrong");
     } finally {
       setLoading(false);
     }
@@ -202,8 +201,9 @@ const PurchaseRequests = () => {
       await api.patch(`/package-requests/admin/${id}/approve`);
       setItems(prev => prev.map(r => r._id === id ? { ...r, status: "approved" } : r));
       setStats(prev => ({ ...prev, pending: prev.pending - 1, approved: prev.approved + 1 }));
+      toast.success("Package request approved!");
     } catch (err) {
-      setError(err.response?.data?.message || "Approval failed");
+      toast.error(err.response?.data?.message || "Approval failed");
     } finally {
       setActionLoading(false);
     }
@@ -215,8 +215,9 @@ const PurchaseRequests = () => {
       await api.patch(`/package-requests/admin/${id}/reject`, { adminNote });
       setItems(prev => prev.map(r => r._id === id ? { ...r, status: "rejected", adminNote } : r));
       setStats(prev => ({ ...prev, pending: prev.pending - 1, rejected: prev.rejected + 1 }));
+      toast.success("Package request rejected.");
     } catch (err) {
-      setError(err.response?.data?.message || "Rejection failed");
+      toast.error(err.response?.data?.message || "Rejection failed");
     } finally {
       setActionLoading(false);
     }
@@ -246,12 +247,6 @@ const PurchaseRequests = () => {
       />
 
       <div className="flex flex-col gap-5">
-
-        {error && (
-          <div className="bg-red-50 border border-red-200 text-red-500 text-sm px-4 py-3 rounded-2xl">
-            {error}
-          </div>
-        )}
 
         {/* STATS */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">

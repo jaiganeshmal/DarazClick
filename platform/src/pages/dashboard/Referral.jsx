@@ -1,5 +1,3 @@
-// src/pages/dashboard/Referral.jsx
-
 import React, { useState, useEffect } from "react";
 import logo from "../../assets/logo.png";
 import { FiGift, FiClipboard, FiInfo, FiUsers, FiAward, FiList } from "react-icons/fi";

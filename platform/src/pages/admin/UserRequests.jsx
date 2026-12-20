@@ -1,5 +1,3 @@
-// src/pages/admin/UserRequests.jsx
-
 import React, { useState, useEffect } from "react";
 import {
   FiUserPlus, FiSearch, FiCheckCircle, FiXCircle, FiEye,

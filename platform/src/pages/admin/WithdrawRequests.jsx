@@ -1,5 +1,3 @@
-// src/pages/admin/WithdrawRequests.jsx
-
 import React, { useState, useEffect } from "react";
 import {
   FiDollarSign, FiSearch, FiCheckCircle, FiXCircle,
@@ -8,6 +6,7 @@ import {
 import api from "../../services/api";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
+import toast from "react-hot-toast";
 
 const PER_PAGE = 5;
 
@@ -79,8 +78,8 @@ const WithdrawRequests = () => {
   const [stats, setStats] = useState({ total: 0, pending: 0, approved: 0, rejected: 0 });
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
-  const [error, setError] = useState("");
 
+  // fetchData
   const fetchData = async (p = 1, s = "All") => {
     setLoading(true);
     try {
@@ -90,7 +89,6 @@ const WithdrawRequests = () => {
       setItems(d.withdrawals || d || []);
       setTotalPages(d.totalPages || 1);
 
-      // fetch stats
       const [pending, approved, rejected, total] = await Promise.all([
         api.get("/admin/withdrawals?status=pending&limit=1"),
         api.get("/admin/withdrawals?status=approved&limit=1"),
@@ -104,7 +102,7 @@ const WithdrawRequests = () => {
         rejected: rejected.data.data?.total || 0,
       });
     } catch (err) {
-      setError(err.response?.data?.message || "Something went wrong");
+      toast.error(err.response?.data?.message || "Something went wrong");
     } finally {
       setLoading(false);
     }
@@ -112,27 +110,31 @@ const WithdrawRequests = () => {
 
   useEffect(() => { fetchData(page, filter); }, [page, filter]);
 
+  // handleApprove
   const handleApprove = async (id) => {
     setActionLoading(true);
     try {
       await api.patch(`/admin/withdrawals/${id}/approve`);
       setItems(prev => prev.map(r => r._id === id ? { ...r, status: "approved" } : r));
       setStats(prev => ({ ...prev, pending: prev.pending - 1, approved: prev.approved + 1 }));
+      toast.success("Withdrawal approved successfully!");
     } catch (err) {
-      setError(err.response?.data?.message || "Something went wrong");
+      toast.error(err.response?.data?.message || "Something went wrong");
     } finally {
       setActionLoading(false);
     }
   };
 
+  // handleReject
   const handleReject = async (id) => {
     setActionLoading(true);
     try {
       await api.patch(`/admin/withdrawals/${id}/reject`);
       setItems(prev => prev.map(r => r._id === id ? { ...r, status: "rejected" } : r));
       setStats(prev => ({ ...prev, pending: prev.pending - 1, rejected: prev.rejected + 1 }));
+      toast.success("Withdrawal rejected successfully!");
     } catch (err) {
-      setError(err.response?.data?.message || "Something went wrong");
+      toast.error(err.response?.data?.message || "Something went wrong");
     } finally {
       setActionLoading(false);
     }
@@ -156,10 +158,6 @@ const WithdrawRequests = () => {
       />
 
       <div className="flex flex-col gap-5">
-
-        {error && (
-          <div className="bg-red-50 border border-red-200 text-red-500 text-sm px-4 py-3 rounded-2xl">{error}</div>
-        )}
 
         {/* STATS */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">

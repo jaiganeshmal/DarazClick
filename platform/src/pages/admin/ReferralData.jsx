@@ -1,8 +1,7 @@
-// src/pages/admin/ReferralData.jsx
-
 import React, { useState, useEffect } from "react";
 import { FiLink, FiSearch, FiUsers, FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import api from "../../services/api";
+import toast from "react-hot-toast";
 
 const PER_PAGE = 5;
 
@@ -15,13 +14,12 @@ const TOP_COLORS = [
 const ReferralData = () => {
   const [referrals, setReferrals] = useState([]);
   const [topReferrers, setTopReferrers] = useState([]);
-  const [search, setSearch]   = useState("");
-  const [filter, setFilter]   = useState("All");
-  const [page, setPage]       = useState(1);
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("All");
+  const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
-  const [stats, setStats]     = useState({ total: 0, paid: 0, pending: 0, totalCommission: 0 });
+  const [stats, setStats] = useState({ total: 0, paid: 0, pending: 0, totalCommission: 0 });
   const [loading, setLoading] = useState(true);
-  const [error, setError]     = useState("");
 
   const fetchData = async (p = 1, s = "All") => {
     setLoading(true);
@@ -33,9 +31,9 @@ const ReferralData = () => {
       setReferrals(list);
       setTotalPages(d.totalPages || 1);
       setStats({
-        total:           d.total           || list.length,
-        paid:            d.paid            || list.filter(r => r.status === "paid").length,
-        pending:         d.pending         || list.filter(r => r.status === "pending").length,
+        total: d.total || list.length,
+        paid: d.paid || list.filter(r => r.status === "paid").length,
+        pending: d.pending || list.filter(r => r.status === "pending").length,
         totalCommission: d.totalCommission || list.reduce((s, r) => s + (r.commission || 0), 0),
       });
 
@@ -45,19 +43,19 @@ const ReferralData = () => {
         const id = r.referrerId?._id || r.referrerId;
         if (!map[id]) {
           map[id] = {
-            name:       `${r.referrerId?.firstName || ""} ${r.referrerId?.lastName || ""}`.trim(),
-            email:      r.referrerId?.email || "",
-            referrals:  0,
+            name: `${r.referrerId?.firstName || ""} ${r.referrerId?.lastName || ""}`.trim(),
+            email: r.referrerId?.email || "",
+            referrals: 0,
             commission: 0,
           };
         }
-        map[id].referrals  += 1;
+        map[id].referrals += 1;
         map[id].commission += r.commission || 0;
       });
       const sorted = Object.values(map).sort((a, b) => b.commission - a.commission).slice(0, 3);
       setTopReferrers(sorted);
     } catch (err) {
-      setError(err.response?.data?.message || "Something went wrong");
+      toast.error(err.response?.data?.message || "Something went wrong");
     } finally {
       setLoading(false);
     }
@@ -69,23 +67,19 @@ const ReferralData = () => {
   const filtered = referrals.filter(r => {
     const referrer = `${r.referrerId?.firstName || ""} ${r.referrerId?.lastName || ""}`.toLowerCase();
     const referred = `${r.referredId?.firstName || ""} ${r.referredId?.lastName || ""}`.toLowerCase();
-    const email    = (r.referrerId?.email || "").toLowerCase();
+    const email = (r.referrerId?.email || "").toLowerCase();
     return referrer.includes(search.toLowerCase()) || referred.includes(search.toLowerCase()) || email.includes(search.toLowerCase());
   });
 
   return (
     <div className="flex flex-col gap-5">
 
-      {error && (
-        <div className="bg-red-50 border border-red-200 text-red-500 text-sm px-4 py-3 rounded-2xl">{error}</div>
-      )}
-
       {/* STATS */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         {[
-          { label: "Total Referrals",  value: stats.total,                                   bg: "bg-slate-50",   color: "text-slate-700"   },
-          { label: "Paid",             value: stats.paid,                                    bg: "bg-emerald-50", color: "text-emerald-600" },
-          { label: "Pending",          value: stats.pending,                                 bg: "bg-amber-50",   color: "text-amber-500"   },
+          { label: "Total Referrals", value: stats.total, bg: "bg-slate-50", color: "text-slate-700" },
+          { label: "Paid", value: stats.paid, bg: "bg-emerald-50", color: "text-emerald-600" },
+          { label: "Pending", value: stats.pending, bg: "bg-amber-50", color: "text-amber-500" },
           { label: "Total Commission", value: `Rs ${Number(stats.totalCommission).toLocaleString()}`, bg: "bg-purple-50", color: "text-[#FF6B00]" },
         ].map((s) => (
           <div key={s.label} className={`${s.bg} rounded-2xl px-5 py-4`}>
@@ -167,7 +161,7 @@ const ReferralData = () => {
                 <tr><td colSpan={7} className="text-center py-12 text-slate-400 text-sm">No referral data found.</td></tr>
               ) : filtered.map((r, i) => (
                 <tr key={r._id} className="border-t border-slate-50 hover:bg-slate-50/60 transition-colors">
-                  <td className="px-5 py-4 text-slate-400 text-xs">{(page-1)*PER_PAGE+i+1}</td>
+                  <td className="px-5 py-4 text-slate-400 text-xs">{(page - 1) * PER_PAGE + i + 1}</td>
                   <td className="px-5 py-4">
                     <p className="text-slate-800 font-semibold">{r.referrerId?.firstName} {r.referrerId?.lastName}</p>
                     <p className="text-slate-400 text-xs">{r.referrerId?.email}</p>
@@ -186,11 +180,10 @@ const ReferralData = () => {
                     {new Date(r.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
                   </td>
                   <td className="px-5 py-4">
-                    <span className={`text-xs font-semibold px-3 py-1 rounded-full ${
-                      r.status === "paid" || r.status === "Paid"
+                    <span className={`text-xs font-semibold px-3 py-1 rounded-full ${r.status === "paid" || r.status === "Paid"
                         ? "bg-emerald-100 text-emerald-600"
                         : "bg-amber-100 text-amber-500"
-                    }`}>{r.status}</span>
+                      }`}>{r.status}</span>
                   </td>
                 </tr>
               ))}
@@ -202,17 +195,16 @@ const ReferralData = () => {
           <div className="flex items-center justify-between px-5 py-4 border-t border-slate-100">
             <p className="text-slate-400 text-xs">Page {page} of {totalPages}</p>
             <div className="flex items-center gap-2">
-              <button onClick={() => setPage(p => Math.max(1,p-1))} disabled={page===1}
+              <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}
                 className="w-8 h-8 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center hover:bg-slate-200 disabled:opacity-40 cursor-pointer">
                 <FiChevronLeft />
               </button>
-              {Array.from({length:totalPages},(_,i)=>i+1).map(p=>(
-                <button key={p} onClick={()=>setPage(p)}
-                  className={`w-8 h-8 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                    p===page ? "bg-gradient-to-br from-rose-500 to-purple-600 text-white" : "bg-slate-100 text-slate-500 hover:bg-slate-200"
-                  }`}>{p}</button>
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map(p => (
+                <button key={p} onClick={() => setPage(p)}
+                  className={`w-8 h-8 rounded-xl text-xs font-bold transition-all cursor-pointer ${p === page ? "bg-gradient-to-br from-rose-500 to-purple-600 text-white" : "bg-slate-100 text-slate-500 hover:bg-slate-200"
+                    }`}>{p}</button>
               ))}
-              <button onClick={() => setPage(p => Math.min(totalPages,p+1))} disabled={page===totalPages}
+              <button onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page === totalPages}
                 className="w-8 h-8 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center hover:bg-slate-200 disabled:opacity-40 cursor-pointer">
                 <FiChevronRight />
               </button>

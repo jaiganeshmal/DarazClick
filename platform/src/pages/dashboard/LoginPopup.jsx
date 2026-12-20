@@ -1,5 +1,3 @@
-// src/components/dashboard/LoginPopup.jsx
-
 import React, { useState, useEffect } from "react";
 import { FiX, FiTrendingUp } from "react-icons/fi";
 

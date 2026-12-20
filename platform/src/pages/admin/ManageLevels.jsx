@@ -1,5 +1,3 @@
-// src/pages/admin/ManageLevels.jsx
-
 import React, { useState, useEffect } from "react";
 import {
   FiSettings, FiPlus, FiEdit2, FiTrash2, FiX,
@@ -8,6 +6,7 @@ import {
 import api from "../../services/api";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
+import toast from "react-hot-toast";
 
 const LEVEL_GRADIENTS = [
   "from-slate-500 to-slate-700",
@@ -26,11 +25,11 @@ const LevelModal = ({ level, onClose, onSave, saving, existingLevels }) => {
   const handle = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
   const handleSave = () => {
-    if (!form.name) return alert("Level name required.");
-    if (form.level === "") return alert("Level number required.");
+    if (!form.name) return toast.error("Level name required.");
+    if (form.level === "") return toast.error("Level number required.");
     if (!level?._id) {
       const exists = existingLevels.find(l => Number(l.level) === Number(form.level));
-      if (exists) return alert(`Level ${form.level} already exists.`);
+      if (exists) return toast.error(`Level ${form.level} already exists.`);
     }
     onSave({
       ...form,
@@ -191,15 +190,15 @@ const ManageLevels = () => {
   const [deleteId, setDeleteId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
 
+  // fetchLevels
   const fetchLevels = async () => {
     setLoading(true);
     try {
       const res = await api.get("/admin/levels");
       setLevels(res.data.data || []);
     } catch (err) {
-      setError(err.response?.data?.message || "Something went wrong");
+      toast.error(err.response?.data?.message || "Something went wrong");
     } finally {
       setLoading(false);
     }
@@ -207,40 +206,47 @@ const ManageLevels = () => {
 
   useEffect(() => { fetchLevels(); }, []);
 
+  // handleSave
   const handleSave = async (form) => {
     setSaving(true);
     try {
       if (modal?._id) {
         const res = await api.put(`/admin/levels/${modal._id}`, form);
         setLevels(prev => prev.map(l => l._id === modal._id ? res.data.data : l));
+        toast.success("Level updated successfully!");
       } else {
         const res = await api.post("/admin/levels", form);
         setLevels(prev => [...prev, res.data.data]);
+        toast.success("Level created successfully!");
       }
       setModal(null);
     } catch (err) {
-      setError(err.response?.data?.message || "Something went wrong");
+      toast.error(err.response?.data?.message || "Something went wrong");
     } finally {
       setSaving(false);
     }
   };
 
+  // handleToggle
   const handleToggle = async (id, current) => {
     try {
       await api.put(`/admin/levels/${id}`, { active: !current });
       setLevels(prev => prev.map(l => l._id === id ? { ...l, active: !current } : l));
+      toast.success(`Level ${!current ? "activated" : "deactivated"}!`);
     } catch (err) {
-      setError(err.response?.data?.message || "Something went wrong");
+      toast.error(err.response?.data?.message || "Something went wrong");
     }
   };
 
+  // handleDelete
   const handleDelete = async (id) => {
     try {
       await api.delete(`/admin/levels/${id}`);
       setLevels(prev => prev.filter(l => l._id !== id));
       setDeleteId(null);
+      toast.success("Level deleted successfully!");
     } catch (err) {
-      setError(err.response?.data?.message || "Something went wrong");
+      toast.error(err.response?.data?.message || "Something went wrong");
     }
   };
 
@@ -276,10 +282,6 @@ const ManageLevels = () => {
       )}
 
       <div className="flex flex-col gap-5">
-
-        {error && (
-          <div className="bg-red-50 border border-red-200 text-red-500 text-sm px-4 py-3 rounded-2xl">{error}</div>
-        )}
 
         {/* STATS */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">

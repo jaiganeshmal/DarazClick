@@ -1,7 +1,8 @@
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: "https://daraz-click.vercel.app/api",
+  // baseURL: "https://daraz-click.vercel.app/api",
+  baseURL: "http://localhost:5000/api",
 });
 
 api.interceptors.request.use((config) => {
@@ -20,11 +21,32 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      localStorage.clear();
-      window.location.href = "/";
+      const isAdminRoute = error.config?.url?.includes('/admin/');
+      
+      if (isAdminRoute) {
+        // Admin token expired — sirf adminToken hatao
+        localStorage.removeItem("adminToken");
+        window.location.href = "/admin/login";
+      } else {
+        // User token expired — sirf user token hatao
+        localStorage.removeItem("token");
+        window.location.href = "/";
+      }
     }
     return Promise.reject(error);
   }
 );
+
+// api.interceptors.response.use(
+//   (response) => response,
+//   (error) => {
+//     if (error.response?.status === 401) {
+//       localStorage.clear();
+//       window.location.href = "/";
+//     }
+//     return Promise.reject(error);
+//   }
+// );
+
 
 export default api;

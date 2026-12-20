@@ -1,11 +1,10 @@
-// src/pages/admin/TaskHistory.jsx
-
 import React, { useState, useEffect } from "react";
 import {
   FiClock, FiSearch, FiStar, FiPlay,
   FiChevronLeft, FiChevronRight,
 } from "react-icons/fi";
 import api from "../../services/api";
+import toast from "react-hot-toast";
 
 const PER_PAGE = 7;
 
@@ -28,7 +27,6 @@ const TaskHistory = () => {
   const [stats, setStats]       = useState({ total: 0, rating: 0, video: 0, totalEarned: 0 });
   const [packages, setPackages] = useState([]);
   const [loading, setLoading]   = useState(true);
-  const [error, setError]       = useState("");
 
   const fetchData = async (p = 1, type = "All") => {
     setLoading(true);
@@ -37,7 +35,6 @@ const TaskHistory = () => {
       const res = await api.get(`/admin/task-history?page=${p}&limit=${PER_PAGE}${typeQ}`);
       const d = res.data.data;
 
-      // ✅ FIX: Array.isArray check — history.filter crash nahi hoga
       const rawTasks = d?.tasks ?? d;
       const tasks = Array.isArray(rawTasks) ? rawTasks : [];
 
@@ -54,7 +51,7 @@ const TaskHistory = () => {
       const pkgs = [...new Set(tasks.map(t => t.packageId?.name).filter(Boolean))];
       setPackages(pkgs);
     } catch (err) {
-      setError(err.response?.data?.message || "Something went wrong");
+      toast.error(err.response?.data?.message || "Something went wrong");
     } finally {
       setLoading(false);
     }
@@ -76,10 +73,6 @@ const TaskHistory = () => {
 
   return (
     <div className="flex flex-col gap-5">
-
-      {error && (
-        <div className="bg-red-50 border border-red-200 text-red-500 text-sm px-4 py-3 rounded-2xl">{error}</div>
-      )}
 
       {/* STATS */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">

@@ -1,7 +1,5 @@
-// src/components/admin/AdminSidebar.jsx
-
 import React from "react";
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import {
   FiX, FiGrid, FiUsers, FiUserPlus, FiList, FiVideo,
   FiDollarSign, FiFileText, FiLink, FiSettings,
@@ -12,7 +10,7 @@ import logo from "../../assets/logo.png";
 const MENU_ITEMS = [
   { id: 1,  title: "Dashboard",            icon: <FiGrid />,       path: "/admin",                    group: "main"    },
   { id: 2,  title: "All Users",            icon: <FiUsers />,      path: "/admin/users",              group: "users"   },
-  { id: 3,  title: "New User Requests",    icon: <FiUserPlus />,   path: "/admin/user-requests",      group: "users"   },
+  // { id: 3,  title: "New User Requests",    icon: <FiUserPlus />,   path: "/admin/user-requests",      group: "users"   },
   { id: 4,  title: "Manage Packages",      icon: <FiPackage />,    path: "/admin/packages",           group: "content" },
   { id: 5,  title: "Manage Tasks",         icon: <FiList />,       path: "/admin/tasks",              group: "content" },
   { id: 6,  title: "Task History",         icon: <FiClock />,      path: "/admin/task-history",       group: "content" },
@@ -38,6 +36,7 @@ const GROUP_LABELS = {
 };
 
 const AdminSidebar = ({ isOpen, onClose }) => {
+  let navigate = useNavigate();
   const groups = ["main", "users", "content", "finance", "notif"];
 
   return (
@@ -59,7 +58,7 @@ const AdminSidebar = ({ isOpen, onClose }) => {
             className="absolute right-4 top-4 w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center text-slate-500 hover:bg-slate-200 transition-all cursor-pointer lg:hidden">
             <FiX className="text-lg" />
           </button>
-          <img src={logo} alt="DarazClick" loading="lazy" className="w-32" />
+          <img src={logo} alt="DarazClick" onClick={()=> navigate('/admin')} loading="lazy" className="w-32 cursor-pointer" />
           <span className="text-slate-400 text-xs mt-1.5 font-semibold tracking-widest uppercase">
             Admin Panel
           </span>

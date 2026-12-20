@@ -1,11 +1,11 @@
-// src/pages/dashboard/Videos.jsx
-
 import React, { useState, useEffect } from "react";
 import api from "../../services/api";
 import {
   FiPlay, FiCheckCircle, FiAward,
   FiStar, FiClock, FiCalendar,
 } from "react-icons/fi";
+import Skeleton from "react-loading-skeleton";
+import toast from "react-hot-toast";
 
 const STAR_LABELS = ["", "Poor", "Fair", "Good", "Very Good", "Excellent"];
 
@@ -26,7 +26,7 @@ const LEVEL_NAMES = {
 // ── Star Picker ───────────────────────────────────────────────
 const StarPicker = ({ value, onChange }) => (
   <div className="flex items-center gap-2">
-    {[1,2,3,4,5].map((s) => (
+    {[1, 2, 3, 4, 5].map((s) => (
       <button key={s} onClick={() => onChange(s)}
         className="cursor-pointer hover:scale-125 active:scale-95 transition-all focus:outline-none">
         <svg viewBox="0 0 24 24" className="w-8 h-8"
@@ -41,7 +41,7 @@ const StarPicker = ({ value, onChange }) => (
 
 const StarDisplay = ({ value }) => (
   <div className="flex items-center gap-0.5">
-    {[1,2,3,4,5].map((s) => (
+    {[1, 2, 3, 4, 5].map((s) => (
       <svg key={s} viewBox="0 0 24 24" className="w-3.5 h-3.5"
         fill={s <= value ? "#f59e0b" : "none"}
         stroke={s <= value ? "#f59e0b" : "#d1d5db"} strokeWidth="1.5">
@@ -54,10 +54,10 @@ const StarDisplay = ({ value }) => (
 // ── Video Card ────────────────────────────────────────────────
 const VideoCard = ({ video, onComplete, onRefresh }) => {
   const [expanded, setExpanded] = useState(false);
-  const [watched, setWatched]   = useState(false);
-  const [stars, setStars]       = useState(0);
-  const [done, setDone]         = useState(false);
-  const [loading, setLoading]   = useState(false);
+  const [watched, setWatched] = useState(false);
+  const [stars, setStars] = useState(0);
+  const [done, setDone] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   const isCompleted = video.completed || done;
 
@@ -67,20 +67,21 @@ const VideoCard = ({ video, onComplete, onRefresh }) => {
     try {
       const res = await onComplete(video._id || video.id, stars);
       setDone(true);
-      // If day completed — refresh
+      toast.success(`Earned Rs ${video.earning}!`);
       if (res?.data?.dayCompleted) {
         setTimeout(() => onRefresh(), 1500);
       }
-    } catch (_) {}
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Failed to submit video task");
+    }
     setLoading(false);
   };
 
   const videoSrc = video.videoFile || video.videoUrl || null;
 
   return (
-    <div className={`bg-white rounded-2xl overflow-hidden shadow-sm transition-all duration-200 ${
-      isCompleted ? "border-l-4 border-emerald-400" : "border-l-4 border-blue-400"
-    }`}>
+    <div className={`bg-white rounded-2xl overflow-hidden shadow-sm transition-all duration-200 ${isCompleted ? "border-l-4 border-emerald-400" : "border-l-4 border-blue-400"
+      }`}>
 
       {/* Card row */}
       <div className="flex items-center gap-4 px-5 py-4 cursor-pointer"
@@ -184,11 +185,10 @@ const VideoCard = ({ video, onComplete, onRefresh }) => {
           </div>
 
           <button onClick={handleSubmit} disabled={!watched || stars === 0 || loading}
-            className={`w-full py-3.5 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 transition-all ${
-              watched && stars > 0 && !loading
-                ? "bg-gradient-to-r from-blue-500 to-indigo-600 text-white shadow-lg shadow-blue-200 hover:opacity-90 active:scale-95 cursor-pointer"
-                : "bg-slate-100 text-slate-300 cursor-not-allowed"
-            }`}>
+            className={`w-full py-3.5 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 transition-all ${watched && stars > 0 && !loading
+              ? "bg-gradient-to-r from-blue-500 to-indigo-600 text-white shadow-lg shadow-blue-200 hover:opacity-90 active:scale-95 cursor-pointer"
+              : "bg-slate-100 text-slate-300 cursor-not-allowed"
+              }`}>
             <FiCheckCircle />
             {loading ? "Submitting..." : watched && stars > 0 ? `Submit & Earn Rs ${video.earning}` : "Complete the steps above"}
           </button>
@@ -200,12 +200,11 @@ const VideoCard = ({ video, onComplete, onRefresh }) => {
 
 // ── Main Videos ───────────────────────────────────────────────
 const Videos = () => {
-  const [videos, setVideos]     = useState([]);
-  const [dayInfo, setDayInfo]   = useState(null);
+  const [videos, setVideos] = useState([]);
+  const [dayInfo, setDayInfo] = useState(null);
   const [userLevel, setUserLevel] = useState(0);
   const [packageName, setPackageName] = useState("");
-  const [loading, setLoading]   = useState(true);
-  const [error, setError]       = useState("");
+  const [loading, setLoading] = useState(true);
 
   const fetchVideos = async () => {
     try {
@@ -223,7 +222,7 @@ const Videos = () => {
         setPackageName(dashRes.data.data.packageName || "");
       }
     } catch (err) {
-      setError(err.response?.data?.message || "Failed to load videos");
+      toast.error(err.response?.data?.message || "Failed to load videos");
     } finally {
       setLoading(false);
     }
@@ -239,17 +238,23 @@ const Videos = () => {
     return res.data;
   };
 
-  const completed      = videos.filter(v => v.completed).length;
-  const total          = videos.length;
-  const earned         = videos.filter(v => v.completed).reduce((s, v) => s + v.earning, 0);
+  const completed = videos.filter(v => v.completed).length;
+  const total = videos.length;
+  const earned = videos.filter(v => v.completed).reduce((s, v) => s + v.earning, 0);
   const pendingEarning = videos.filter(v => !v.completed).reduce((s, v) => s + v.earning, 0);
-  const pct            = total > 0 ? Math.round((completed / total) * 100) : 0;
-  const color          = LEVEL_COLORS[userLevel] || LEVEL_COLORS[0];
+  const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
+  const color = LEVEL_COLORS[userLevel] || LEVEL_COLORS[0];
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-100 flex items-center justify-center font-sans">
-        <p className="text-slate-500 font-bold text-lg">Loading Videos...</p>
+      <div className="min-h-screen bg-slate-100 px-4 py-6 sm:px-6 lg:px-12 lg:py-10 font-sans">
+        <div className="w-full max-w-md sm:max-w-xl lg:max-w-2xl mx-auto flex flex-col gap-5">
+          <Skeleton height={160} borderRadius={24} />
+          <div className="grid grid-cols-3 gap-3">
+            {[1, 2, 3].map(i => <Skeleton key={i} height={56} borderRadius={16} />)}
+          </div>
+          {[1, 2, 3].map(i => <Skeleton key={i} height={76} borderRadius={16} />)}
+        </div>
       </div>
     );
   }
@@ -272,11 +277,7 @@ const Videos = () => {
   return (
     <div className="min-h-screen bg-slate-100 px-4 py-6 sm:px-6 lg:px-12 lg:py-10 font-sans">
       <div className="w-full max-w-md sm:max-w-xl lg:max-w-2xl mx-auto flex flex-col gap-5">
-
-        {error && (
-          <div className="bg-red-50 border border-red-200 text-red-500 text-sm px-4 py-3 rounded-2xl">{error}</div>
-        )}
-
+        
         {/* Header */}
         <div className={`bg-gradient-to-r ${color} rounded-3xl px-6 py-6 shadow-xl`}>
           <div className="flex items-center justify-between">
@@ -325,8 +326,8 @@ const Videos = () => {
         <div className="grid grid-cols-3 gap-3">
           {[
             { icon: "⏳", label: "Remaining", value: total - completed, color: "#ef4444", bg: "#fff0ee" },
-            { icon: "✅", label: "Done",      value: completed,          color: "#10b981", bg: "#ecfdf5" },
-            { icon: "💰", label: "Earned",    value: `Rs ${earned}`,     color: "#7c3aed", bg: "#f5f3ff" },
+            { icon: "✅", label: "Done", value: completed, color: "#10b981", bg: "#ecfdf5" },
+            { icon: "💰", label: "Earned", value: `Rs ${earned}`, color: "#7c3aed", bg: "#f5f3ff" },
           ].map(s => (
             <div key={s.label} className="bg-white rounded-2xl p-3 flex items-center gap-2.5 shadow-sm">
               <div className="w-9 h-9 rounded-xl flex items-center justify-center text-base flex-shrink-0"

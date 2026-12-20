@@ -1,10 +1,9 @@
-// src/pages/admin/PackagePurchases.jsx
-
 import React, { useState, useEffect } from "react";
 import { FiGift, FiSearch, FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import api from "../../services/api";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
+import toast from "react-hot-toast";
 
 const PKG_COLORS = {
     Starter: "bg-slate-100 text-slate-600",
@@ -26,7 +25,6 @@ const PurchaseHistory = () => {
     const [stats, setStats] = useState({ total: 0, revenue: 0, bonusPaid: 0, today: 0 });
     const [packages, setPackages] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [error, setError] = useState("");
 
     const fetchData = async (p = 1) => {
         setLoading(true);
@@ -50,7 +48,7 @@ const PurchaseHistory = () => {
             const pkgs = [...new Set(list.map(p => p.packageId?.name).filter(Boolean))];
             setPackages(pkgs);
         } catch (err) {
-            setError(err.response?.data?.message || "Something went wrong");
+             toast.error(err.response?.data?.message || "Something went wrong");
         } finally {
             setLoading(false);
         }
@@ -69,11 +67,7 @@ const PurchaseHistory = () => {
 
     return (
         <div className="flex flex-col gap-5">
-
-            {error && (
-                <div className="bg-red-50 border border-red-200 text-red-500 text-sm px-4 py-3 rounded-2xl">{error}</div>
-            )}
-
+            
             {/* STATS */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                 {[

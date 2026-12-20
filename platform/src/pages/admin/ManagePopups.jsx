@@ -1,5 +1,3 @@
-// src/pages/admin/ManagePopups.jsx
-
 import React, { useState, useEffect } from "react";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
@@ -8,13 +6,14 @@ import {
   FiCheckCircle, FiToggleLeft, FiToggleRight,
 } from "react-icons/fi";
 import api from "../../services/api";
+import toast from "react-hot-toast";
 
 const BG_OPTIONS = [
-  { label: "Rose → Purple",   value: "from-rose-500 to-purple-600"   },
-  { label: "Amber → Orange",  value: "from-amber-400 to-orange-500"  },
+  { label: "Rose → Purple", value: "from-rose-500 to-purple-600" },
+  { label: "Amber → Orange", value: "from-amber-400 to-orange-500" },
   { label: "Green → Emerald", value: "from-emerald-400 to-green-600" },
-  { label: "Blue → Indigo",   value: "from-blue-500 to-indigo-600"   },
-  { label: "Pink → Cyan",     value: "from-pink-500 to-cyan-500"     },
+  { label: "Blue → Indigo", value: "from-blue-500 to-indigo-600" },
+  { label: "Pink → Cyan", value: "from-pink-500 to-cyan-500" },
 ];
 
 const EMPTY_FORM = { title: "", message: "", bgColor: BG_OPTIONS[0].value, active: true, showEvery: 3 };
@@ -129,20 +128,20 @@ const PopupModal = ({ popup, onClose, onSave, saving }) => {
 
 // ─── Main ManagePopups ────────────────────────────────────────
 const ManagePopups = () => {
-  const [popups, setPopups]     = useState([]);
-  const [modal, setModal]       = useState(null);
+  const [popups, setPopups] = useState([]);
+  const [modal, setModal] = useState(null);
   const [deleteId, setDeleteId] = useState(null);
-  const [loading, setLoading]   = useState(true);
-  const [saving, setSaving]     = useState(false);
-  const [error, setError]       = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
 
+  // fetchPopups
   const fetchPopups = async () => {
     setLoading(true);
     try {
       const res = await api.get("/admin/popups");
       setPopups(res.data.data || []);
     } catch (err) {
-      setError(err.response?.data?.message || "Something went wrong");
+      toast.error(err.response?.data?.message || "Something went wrong");
     } finally {
       setLoading(false);
     }
@@ -150,40 +149,46 @@ const ManagePopups = () => {
 
   useEffect(() => { fetchPopups(); }, []);
 
+  // handleSave
   const handleSave = async (form) => {
     setSaving(true);
     try {
       if (modal?._id) {
         const res = await api.put(`/admin/popups/${modal._id}`, form);
         setPopups(prev => prev.map(p => p._id === modal._id ? res.data.data : p));
+        toast.success("Popup updated successfully!");
       } else {
         const res = await api.post("/admin/popups", form);
         setPopups(prev => [res.data.data, ...prev]);
+        toast.success("Popup added successfully!");
       }
       setModal(null);
     } catch (err) {
-      setError(err.response?.data?.message || "Something went wrong");
+      toast.error(err.response?.data?.message || "Something went wrong");
     } finally {
       setSaving(false);
     }
   };
 
+  // toggleActive
   const toggleActive = async (id, current) => {
     try {
       await api.put(`/admin/popups/${id}`, { active: !current });
       setPopups(prev => prev.map(p => p._id === id ? { ...p, active: !current } : p));
     } catch (err) {
-      setError(err.response?.data?.message || "Something went wrong");
+      toast.error(err.response?.data?.message || "Something went wrong");
     }
   };
 
+  // handleDelete
   const handleDelete = async (id) => {
     try {
       await api.delete(`/admin/popups/${id}`);
       setPopups(prev => prev.filter(p => p._id !== id));
       setDeleteId(null);
+      toast.success("Popup deleted successfully!");
     } catch (err) {
-      setError(err.response?.data?.message || "Something went wrong");
+      toast.error(err.response?.data?.message || "Something went wrong");
     }
   };
 
@@ -208,14 +213,13 @@ const ManagePopups = () => {
       )}
 
       <div className="flex flex-col gap-5">
-        {error && <div className="bg-red-50 border border-red-200 text-red-500 text-sm px-4 py-3 rounded-2xl">{error}</div>}
 
         {/* STATS */}
         <div className="grid grid-cols-3 gap-4">
           {[
-            { label: "Total Popups",    value: popups.length,                      bg: "bg-slate-50",   color: "text-slate-700"   },
-            { label: "Active Popups",   value: popups.filter(p => p.active).length, bg: "bg-emerald-50", color: "text-emerald-600" },
-            { label: "Inactive Popups", value: popups.filter(p => !p.active).length,bg: "bg-red-50",     color: "text-red-500"     },
+            { label: "Total Popups", value: popups.length, bg: "bg-slate-50", color: "text-slate-700" },
+            { label: "Active Popups", value: popups.filter(p => p.active).length, bg: "bg-emerald-50", color: "text-emerald-600" },
+            { label: "Inactive Popups", value: popups.filter(p => !p.active).length, bg: "bg-red-50", color: "text-red-500" },
           ].map((s) => (
             <div key={s.label} className={`${s.bg} rounded-2xl px-5 py-4`}>
               <p className="text-slate-400 text-xs font-semibold uppercase tracking-wide">{s.label}</p>
