@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import api from "../services/api";
 import logo from "../assets/logo.png";
 import {
     FiMenu, FiX, FiHome, FiBriefcase, FiSend, FiCheckSquare, FiAward, FiUsers, FiPlay, FiMessageCircle, FiGlobe,
@@ -16,8 +17,8 @@ const MENU_ITEMS = [
     { id: 5, title: "Packages", icon: <FiAward />, path: "/dashboard/packages" },
     { id: 6, title: "Referral", icon: <FiUsers />, path: "/dashboard/referral" },
     { id: 7, title: "Videos", icon: <FiPlay />, path: "/dashboard/videos" },
-    { id: 8, title: "Channel", icon: <FiMessageCircle />, path: null, external: "https://whatsapp.com/channel/your-channel-link-here" },
-    { id: 9, title: "Community", icon: <FiGlobe />, path: null, external: "https://chat.whatsapp.com/your-group-link-here" },
+    { id: 8, title: "Channel", icon: <FiMessageCircle />, path: null, external: true },
+    { id: 9, title: "Community", icon: <FiGlobe />, path: null, external: true },
     { id: 10, title: "Support", icon: <FiHeadphones />, path: "/dashboard/support" },
     { id: 11, title: "History", icon: <FiClock />, path: "/dashboard/history" },
 ];
@@ -25,14 +26,39 @@ const MENU_ITEMS = [
 const DashboardNavbar = () => {
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [profileOpen, setProfileOpen] = useState(false);
+    const [links, setLinks] = useState({ channel: "", community: "" });
 
     const location = useLocation();
     const navigate = useNavigate();
     const { logout, user } = useAuth();
 
+    useEffect(() => {
+        const loadLinks = async () => {
+            try {
+                const res = await api.get("/settings");
+                const s = res.data.data || {};
+                setLinks({
+                    channel: s.whatsappChannel || "",
+                    community: s.whatsappCommunity || "",
+                });
+            } catch (_) {
+                // settings fail ho to sidebar phir bhi chale
+            }
+        };
+        loadLinks();
+    }, []);
+
     const handleMenuClick = (item) => {
-        if (item.external) window.open(item.external, "_blank");
-        else navigate(item.path);
+        if (item.external) {
+            const url = item.title === "Channel" ? links.channel : links.community;
+            if (!url) {
+                alert("Link is not configured yet. Please contact support.");
+                return;
+            }
+            window.open(url, "_blank", "noopener,noreferrer");
+        } else {
+            navigate(item.path);
+        }
         setSidebarOpen(false);
     };
 
@@ -113,7 +139,7 @@ const DashboardNavbar = () => {
                         className="absolute right-4 top-4 w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center text-slate-500 hover:bg-slate-200 transition-all cursor-pointer">
                         <FiX className="text-lg" />
                     </button>
-                    <img src={logo} alt="DarazClick" onClick={()=> navigate('/dashboard')} loading="lazy" className="w-32 mt-1 cursor-pointer" />
+                    <img src={logo} alt="DarazClick" onClick={() => navigate('/dashboard')} loading="lazy" className="w-32 mt-1 cursor-pointer" />
                     <span className="text-slate-400 text-xs mt-2 font-semibold tracking-widest uppercase block">
                         User Panel
                     </span>

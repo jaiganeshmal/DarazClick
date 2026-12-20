@@ -15,7 +15,7 @@ const QUICK_LINKS = [
   { title: "Login Popups",       subtitle: "Set dashboard popups for users",  icon: <FiBell />,         path: "/admin/popups",             color: "from-amber-400 to-orange-500"  },
   { title: "Side Notifications", subtitle: "Manage ticker notifications",     icon: <FiZap />,          path: "/admin/notifications",      color: "from-cyan-400 to-blue-500"     },
   { title: "Withdraw Requests",  subtitle: "Approve or reject withdrawals",   icon: <FiDollarSign />,   path: "/admin/withdraw-requests",  color: "from-emerald-400 to-green-600" },
-  { title: "User Requests",      subtitle: "Approve new registrations",       icon: <FiUserPlus />,     path: "/admin/user-requests",      color: "from-pink-400 to-rose-500"     },
+  { title: "Purchase Requests",  subtitle: "Approve package purchases",       icon: <FiPackage />,      path: "/admin/purchase-requests",  color: "from-pink-400 to-rose-500"     },
 ];
 
 // ─── Skeleton ─────────────────────────────────────────────────

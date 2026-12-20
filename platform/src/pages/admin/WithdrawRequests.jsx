@@ -71,7 +71,7 @@ const DetailModal = ({ req, onClose, onApprove, onReject, loading }) => {
 const WithdrawRequests = () => {
   const [items, setItems] = useState([]);
   const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState("All");
+  const [filter, setFilter] = useState("Pending");
   const [selected, setSelected] = useState(null);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -115,7 +115,11 @@ const WithdrawRequests = () => {
     setActionLoading(true);
     try {
       await api.patch(`/admin/withdrawals/${id}/approve`);
-      setItems(prev => prev.map(r => r._id === id ? { ...r, status: "approved" } : r));
+      setItems(prev =>
+        filter === "Pending"
+          ? prev.filter(r => r._id !== id)
+          : prev.map(r => r._id === id ? { ...r, status: "approved" } : r)
+      );
       setStats(prev => ({ ...prev, pending: prev.pending - 1, approved: prev.approved + 1 }));
       toast.success("Withdrawal approved successfully!");
     } catch (err) {
@@ -130,7 +134,11 @@ const WithdrawRequests = () => {
     setActionLoading(true);
     try {
       await api.patch(`/admin/withdrawals/${id}/reject`);
-      setItems(prev => prev.map(r => r._id === id ? { ...r, status: "rejected" } : r));
+      setItems(prev =>
+        filter === "Pending"
+          ? prev.filter(r => r._id !== id)
+          : prev.map(r => r._id === id ? { ...r, status: "rejected" } : r)
+      );
       setStats(prev => ({ ...prev, pending: prev.pending - 1, rejected: prev.rejected + 1 }));
       toast.success("Withdrawal rejected successfully!");
     } catch (err) {
@@ -190,10 +198,10 @@ const WithdrawRequests = () => {
               </div>
               <select value={filter} onChange={(e) => { setFilter(e.target.value); setPage(1); }}
                 className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-700 outline-none cursor-pointer">
-                <option value="All">All</option>
                 <option value="Pending">Pending</option>
                 <option value="Approved">Approved</option>
                 <option value="Rejected">Rejected</option>
+                <option value="All">All</option>
               </select>
             </div>
           </div>

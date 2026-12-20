@@ -31,8 +31,8 @@ const QUICK_ACTIONS = [
   { id: 4, label: "Videos", icon: <FiPlay />, path: "videos", external: false, color: "#3B82F6" },
   { id: 5, label: "History", icon: <FiClock />, path: "history", external: false, color: "#A855F7" },
   { id: 6, label: "Support", icon: <FiHeadphones />, path: "support", external: false, color: "#FB923C" },
-  { id: 7, label: "Community", icon: <FiGlobe />, path: "https://chat.whatsapp.com/your-group-link-here", external: true, color: "#2DD4BF" },
-  { id: 8, label: "Channel", icon: <FiMessageCircle />, path: "https://whatsapp.com/channel/your-channel-link-here", external: true, color: "#22C55E" },
+  { id: 7, label: "Community", icon: <FiGlobe />, path: "", external: true, color: "#2DD4BF" },
+  { id: 8, label: "Channel", icon: <FiMessageCircle />, path: "", external: true, color: "#22C55E" },
   { id: 9, label: "Referral", icon: <FiUsers />, path: "referral", external: false, color: "#10B981" },
 ];
 
@@ -267,7 +267,7 @@ const CircularActions = ({ onNav }) => {
         padding: "1rem 0",
       }}
     >
-     <style>{`
+      <style>{`
   .action-icon-btn {
     transition: transform .3s ease;
   }
@@ -514,6 +514,7 @@ const Dashboard = () => {
   const [tickerNotifs, setTickerNotifs] = useState([]);
   const [popups, setPopups] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [links, setLinks] = useState({ channel: "", community: "" });
 
   useEffect(() => {
     const fetchDashboardData = async () => {
@@ -534,6 +535,12 @@ const Dashboard = () => {
 
         const popupRes = await api.get("/popups");
         setPopups(popupRes.data.data || []);
+        const settingsRes = await api.get("/settings");
+        const s = settingsRes.data.data || {};
+        setLinks({
+          channel: s.whatsappChannel || "",
+          community: s.whatsappCommunity || "",
+        });
       } catch (err) {
         console.error("Dashboard data load error:", err);
       } finally {
@@ -544,6 +551,11 @@ const Dashboard = () => {
   }, []);
 
   const handleNav = (item) => {
+    if (item.label === "Channel" || item.label === "Community") {
+      const url = item.label === "Channel" ? links.channel : links.community;
+      if (!url) return alert("Link is not configured yet. Please contact support.");
+      return window.open(url, "_blank", "noopener,noreferrer");
+    }
     if (item.external) window.open(item.path, "_blank");
     else navigate(`/dashboard/${item.path}`);
   };
