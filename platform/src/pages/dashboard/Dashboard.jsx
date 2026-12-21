@@ -6,7 +6,7 @@ import "react-loading-skeleton/dist/skeleton.css";
 import {
   FiBriefcase, FiSend, FiCheckSquare, FiAward,
   FiUsers, FiPlay, FiMessageCircle, FiGlobe,
-  FiHeadphones, FiClock,
+  FiHeadphones, FiClock, FiShield,
 } from "react-icons/fi";
 import api from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
@@ -34,6 +34,7 @@ const QUICK_ACTIONS = [
   { id: 7, label: "Community", icon: <FiGlobe />, path: "", external: true, color: "#2DD4BF" },
   { id: 8, label: "Channel", icon: <FiMessageCircle />, path: "", external: true, color: "#22C55E" },
   { id: 9, label: "Referral", icon: <FiUsers />, path: "referral", external: false, color: "#10B981" },
+  { id: 10, label: "Certifications", icon: <FiShield />, path: "certifications", external: false, color: "#0D9488" },
 ];
 
 const CENTER_ACTION = { label: "Packages", icon: <FiAward />, path: "packages", external: false, color: "#FBBF24" };
@@ -60,8 +61,8 @@ const DashboardSkeleton = () => (
           <Skeleton width={82} height={82} borderRadius={999} />
         </div>
         {/* 9 outer circles */}
-        {Array(9).fill(0).map((_, i) => {
-          const angleDeg = -90 + (360 / 9) * i;
+        {Array(10).fill(0).map((_, i) => {
+          const angleDeg = -90 + (360 / 10) * i;
           const angleRad = (angleDeg * Math.PI) / 180;
           const xPct = 50 + 40.5 * Math.cos(angleRad);
           const yPct = 50 + 40.5 * Math.sin(angleRad);

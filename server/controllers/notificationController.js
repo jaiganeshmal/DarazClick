@@ -2,6 +2,7 @@ const Notification = require('../models/Notification');
 const Package = require('../models/Package');
 const TaskCompletion = require('../models/TaskCompletion');
 const TickerMessage = require('../models/TickerMessage');
+const Transaction = require('../models/Transaction');
 
 // @desc    Get active and contextual notifications for the user
 // @route   GET /api/notifications/my
@@ -11,7 +12,7 @@ const getMyNotifications = async (req, res) => {
     const user = req.user;
     const notifications = [];
 
-    // 1. Contextual Notification: If user doesn't have a package active
+    // 1. No package active
     if (!user.packageId) {
       notifications.push({
         _id: 'no_pkg_warning',
@@ -24,10 +25,9 @@ const getMyNotifications = async (req, res) => {
         createdAt: user.createdAt,
       });
     } else {
-      // Fetch details of user's package
+      // 2. Daily tasks availability
       const pkg = await Package.findById(user.packageId);
       if (pkg) {
-        // 2. Contextual Notification: Daily Tasks Availability warning
         const midnight = new Date();
         midnight.setHours(0, 0, 0, 0);
 
@@ -51,28 +51,29 @@ const getMyNotifications = async (req, res) => {
       }
     }
 
-    // 3. Contextual Notification: Welcome Bonus active notification (if recently claimed within 48h)
-    if (user.welcomeBonusReceived && user.packagePurchasedAt) {
-      const differenceInMs = Date.now() - new Date(user.packagePurchasedAt).getTime();
-      const differenceInHours = differenceInMs / (1000 * 60 * 60);
+    // 3. Welcome bonus (sirf jab bonus asal mein mila ho, last 48 hours)
+    const recentBonus = await Transaction.findOne({
+      userId: user._id,
+      type: 'credit',
+      label: /^welcome bonus/i,
+      createdAt: { $gte: new Date(Date.now() - 48 * 60 * 60 * 1000) },
+    });
 
-      if (differenceInHours <= 48) {
-        notifications.push({
-          _id: 'bonus_claimed_success',
-          type: 'bonus',
-          trigger: 'purchase',
-          icon: 'gift',
-          title: 'Welcome Bonus Credited!',
-          message: 'Your package welcome bonus was credited directly to your balance. Start working now!',
-          active: true,
-          createdAt: user.packagePurchasedAt,
-        });
-      }
+    if (recentBonus) {
+      notifications.push({
+        _id: 'bonus_claimed_success',
+        type: 'bonus',
+        trigger: 'purchase',
+        icon: 'gift',
+        title: 'Welcome Bonus Credited!',
+        message: `Rs ${recentBonus.amount} welcome bonus was credited to your balance. Start working now!`,
+        active: true,
+        createdAt: recentBonus.createdAt,
+      });
     }
 
-    // 4. Fetch general active notifications configured by admin
-    const dbNotifications = await Notification.find({ active: true })
-      .sort({ createdAt: -1 });
+    // 4. Admin configured notifications
+    const dbNotifications = await Notification.find({ active: true }).sort({ createdAt: -1 });
 
     const formattedDbNotifications = dbNotifications.map((notif) => ({
       _id: notif._id,
@@ -85,13 +86,10 @@ const getMyNotifications = async (req, res) => {
       createdAt: notif.createdAt,
     }));
 
-    // Compounded array
-    const allNotifications = [...notifications, ...formattedDbNotifications];
-
     return res.status(200).json({
       success: true,
       message: 'Notifications loaded successfully',
-      data: allNotifications,
+      data: [...notifications, ...formattedDbNotifications],
     });
   } catch (error) {
     console.error('Get My Notifications Error:', error);
@@ -102,10 +100,7 @@ const getMyNotifications = async (req, res) => {
 const getActiveTickers = async (req, res) => {
   try {
     const tickers = await TickerMessage.find({ active: true }).sort({ createdAt: -1 });
-    return res.status(200).json({
-      success: true,
-      data: tickers,
-    });
+    return res.status(200).json({ success: true, data: tickers });
   } catch (error) {
     console.error('Get Active Tickers Error:', error);
     return res.status(500).json({ success: false, message: 'Server error loading tickers' });

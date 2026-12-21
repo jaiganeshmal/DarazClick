@@ -5,7 +5,7 @@ import "react-loading-skeleton/dist/skeleton.css";
 import {
   FiUsers, FiCheckSquare, FiDollarSign, FiUserPlus,
   FiTrendingUp, FiClock, FiPackage, FiBell, FiZap,
-  FiStar, FiPlay, FiArrowRight,
+  FiStar, FiPlay, FiArrowRight, FiAward,
 } from "react-icons/fi";
 import api from "../../services/api";
 
@@ -16,6 +16,7 @@ const QUICK_LINKS = [
   { title: "Side Notifications", subtitle: "Manage ticker notifications",     icon: <FiZap />,          path: "/admin/notifications",      color: "from-cyan-400 to-blue-500"     },
   { title: "Withdraw Requests",  subtitle: "Approve or reject withdrawals",   icon: <FiDollarSign />,   path: "/admin/withdraw-requests",  color: "from-emerald-400 to-green-600" },
   { title: "Purchase Requests",  subtitle: "Approve package purchases",       icon: <FiPackage />,      path: "/admin/purchase-requests",  color: "from-pink-400 to-rose-500"     },
+  { title: "Certifications",     subtitle: "Upload verification certificates", icon: <FiAward />,      path: "/admin/certifications",     color: "from-teal-400 to-emerald-600"  },
 ];
 
 // ─── Skeleton ─────────────────────────────────────────────────
@@ -38,7 +39,7 @@ const AdminDashboardSkeleton = () => (
     <div>
       <Skeleton width={120} height={14} borderRadius={6} className="mb-3" />
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {Array(6).fill(0).map((_, i) => (
+        {Array(7).fill(0).map((_, i) => (
           <div key={i} className="bg-white rounded-2xl p-5 shadow-sm flex items-center gap-4">
             <Skeleton width={48} height={48} borderRadius={16} />
             <div className="flex flex-col gap-1.5 flex-1">
@@ -126,7 +127,7 @@ const AdminDashboard = () => {
         const withdrawData = withdrawRes.data.data?.withdrawals ?? withdrawRes.data.data;
         setRecentWithdrawals(Array.isArray(withdrawData) ? withdrawData : []);
 
-        const tasksData = tasksRes.data.data?.tasks ?? tasksRes.data.data;
+        const tasksData = tasksRes.data.data?.completions ?? tasksRes.data.data;
         setRecentTasks(Array.isArray(tasksData) ? tasksData : []);
       } catch (err) {
         console.error("Dashboard fetch error:", err);
@@ -140,11 +141,11 @@ const AdminDashboard = () => {
   const STATS_LIST = React.useMemo(() => [
     { id: 1, title: "Total Users",         value: stats.totalUsers           ?? "—", icon: <FiUsers />,       bg: "bg-gradient-to-br from-blue-400 to-blue-600",    shadow: "shadow-blue-200"    },
     { id: 2, title: "Active Users",         value: stats.activeUsers          ?? "—", icon: <FiTrendingUp />,  bg: "bg-gradient-to-br from-emerald-400 to-green-600",shadow: "shadow-emerald-200" },
-    { id: 3, title: "Pending Requests",     value: stats.pendingUsers         ?? "—", icon: <FiUserPlus />,    bg: "bg-gradient-to-br from-amber-400 to-orange-500", shadow: "shadow-amber-200"   },
+    { id: 3, title: "Pending Requests",     value: stats.pendingPurchaseRequests         ?? "—", icon: <FiUserPlus />,    bg: "bg-gradient-to-br from-amber-400 to-orange-500", shadow: "shadow-amber-200"   },
     { id: 4, title: "Total Tasks Done",     value: stats.totalTaskCompletions ?? "—", icon: <FiCheckSquare />, bg: "bg-gradient-to-br from-violet-400 to-purple-600",shadow: "shadow-orange-200"  },
     { id: 5, title: "Pending Withdrawals",  value: stats.pendingWithdrawals   ?? "—", icon: <FiClock />,       bg: "bg-gradient-to-br from-rose-400 to-red-500",     shadow: "shadow-red-200"     },
     { id: 6, title: "Total Paid Out",       value: `Rs ${stats.totalWithdrawn ?? 0}`, icon: <FiDollarSign />,  bg: "bg-gradient-to-br from-indigo-400 to-indigo-600",shadow: "shadow-indigo-200"  },
-    { id: 7, title: "Total Packages",       value: stats.totalPackages        ?? "—", icon: <FiPackage />,     bg: "bg-gradient-to-br from-pink-400 to-rose-500",    shadow: "shadow-pink-200"    },
+    { id: 7, title: "Package Purchases",    value: stats.totalPackagePurchases ?? "—", icon: <FiPackage />,     bg: "bg-gradient-to-br from-pink-400 to-rose-500",    shadow: "shadow-pink-200"    },
     { id: 8, title: "Total Revenue",        value: `Rs ${stats.totalRevenue   ?? 0}`, icon: <FiBell />,        bg: "bg-gradient-to-br from-cyan-400 to-blue-500",    shadow: "shadow-cyan-200"    },
     { id: 9, title: "Total Referrals",      value: stats.totalReferrals       ?? "—", icon: <FiZap />,         bg: "bg-gradient-to-br from-yellow-400 to-amber-500", shadow: "shadow-yellow-200"  },
   ], [stats]);

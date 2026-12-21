@@ -6,6 +6,8 @@ import { useAuth } from "../../context/AuthContext";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 
+const LEVEL_LABELS = { 1: "Direct", 2: "2nd Level", 3: "3rd Level" };
+
 // ─── Stat Card ────────────────────────────────────────────────
 const StatCard = ({ icon, value, label, iconBg }) => (
   <div className="bg-white rounded-3xl flex flex-col items-center gap-3 py-6 px-3 shadow-sm flex-1">
@@ -25,6 +27,7 @@ const Referral = () => {
   const [referralLink, setReferralLink] = useState("");
   const [loading, setLoading] = useState(true);
   const { user } = useAuth();
+  const [commission, setCommission] = useState({ total: 0, level1: 0, level2: 0, level3: 0, level1Percent: 0, level2Percent: 0, level3Percent: 0 });
 
   useEffect(() => {
     const fetchData = async () => {
@@ -39,6 +42,16 @@ const Referral = () => {
           totalMembers: s.totalReferrals || 0,
           yourLevel: s.level || 0,
           dailyLimit: s.dailyLimit || 0,
+        });
+
+        setCommission({
+          total: s.totalCommission || 0,
+          level1: s.level1Commission || 0,
+          level2: s.level2Commission || 0,
+          level1Percent: s.level1Percent || 0,
+          level2Percent: s.level2Percent || 0,
+          level3: s.level3Commission || 0,
+          level3Percent: s.level3Percent || 0,
         });
 
         setTeamMembers(teamRes.data.data || []);
@@ -137,6 +150,24 @@ const Referral = () => {
           />
         </div>
 
+        {/* COMMISSION */}
+        <div className="bg-gradient-to-br from-[#FF6B00] to-[#FF8C00] rounded-3xl px-6 py-6 shadow-xl shadow-orange-200">
+          <p className="text-white/70 text-xs font-semibold uppercase tracking-widest">Total Commission Earned</p>
+          <h2 className="text-white font-extrabold text-3xl mt-1">Rs {Number(commission.total).toLocaleString()}</h2>
+          <div className="grid grid-cols-3 gap-3 mt-4">
+            {[
+              { label: `Direct · ${commission.level1Percent}%`, value: commission.level1 },
+              { label: `2nd Level · ${commission.level2Percent}%`, value: commission.level2 },
+              { label: `3rd Level · ${commission.level3Percent}%`, value: commission.level3 },
+            ].map((c) => (
+              <div key={c.label} className="bg-white/15 rounded-2xl px-4 py-3">
+                <p className="text-white/70 text-xs font-semibold">{c.label}</p>
+                <p className="text-white font-extrabold text-lg">Rs {Number(c.value).toLocaleString()}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
         {/* TEAM MEMBERS */}
         <div className="bg-white rounded-3xl px-5 py-5 shadow-sm flex flex-col gap-4">
 
@@ -194,6 +225,9 @@ const Referral = () => {
                     <p className="text-slate-400 text-xs truncate">{member.email}</p>
                     <p className="text-slate-300 text-xs mt-0.5">
                       {new Date(member.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                    </p>
+                    <p className="text-xs mt-1 font-semibold text-[#FF6B00]">
+                      {LEVEL_LABELS[member.referralLevel]} · Rs {member.commissionEarned || 0} earned
                     </p>
                   </div>
 

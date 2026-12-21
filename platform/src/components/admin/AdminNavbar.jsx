@@ -22,6 +22,8 @@ const PAGE_TITLES = {
   "/admin/package-History": "Purchase History",
   "/admin/purchase-requests": "Purchase Requests",
   "/admin/site-settings": "Site Settings",
+  "/admin/certifications": "Certifications",
+  "/admin/refunds": "Refund Requests",
 };
 
 const AdminNavbar = ({ onMenuClick }) => {

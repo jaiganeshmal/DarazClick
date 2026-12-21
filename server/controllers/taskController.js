@@ -4,6 +4,7 @@ const TaskCompletion = require('../models/TaskCompletion');
 const Transaction = require('../models/Transaction');
 const Referral = require('../models/Referral');
 const Level = require('../models/Level');
+const RefundRequest = require('../models/RefundRequest');
 
 // Helper to check and upgrade referrer level
 const checkAndUpgradeUserLevel = async (userId) => {
@@ -47,6 +48,11 @@ const getMyTasks = async (req, res) => {
       });
     }
 
+    const pendingRefund = await RefundRequest.findOne({ userId: req.user._id, status: 'pending' });
+    if (pendingRefund) {
+      return res.status(403).json({ success: false, message: 'Tasks are disabled while your refund request is pending' });
+    }
+
     const pkg = await Package.findById(req.user.packageId);
     if (!pkg) {
       return res.status(404).json({ success: false, message: 'Subscribed package not found' });
@@ -76,38 +82,38 @@ const getMyTasks = async (req, res) => {
     const completedDayNumbers = completedDays.map(d => Number(d)).filter(Boolean);
 
     // ✅ Real calendar day based logic
-const packagePurchasedAt = req.user.packagePurchasedAt;
-if (!packagePurchasedAt) {
-  return res.status(200).json({
-    success: true,
-    message: 'Package purchase date not found.',
-    data: [],
-    dayInfo: null,
-  });
-}
+    const packagePurchasedAt = req.user.packagePurchasedAt;
+    if (!packagePurchasedAt) {
+      return res.status(200).json({
+        success: true,
+        message: 'Package purchase date not found.',
+        data: [],
+        dayInfo: null,
+      });
+    }
 
-// Aaj ka calendar day number (package purchase se kitne din guzre)
-const now = new Date();
-const purchaseDate = new Date(packagePurchasedAt);
+    // Aaj ka calendar day number (package purchase se kitne din guzre)
+    const now = new Date();
+    const purchaseDate = new Date(packagePurchasedAt);
 
-// Dono ko midnight pe set karo — sirf date compare karo
-now.setHours(0, 0, 0, 0);
-purchaseDate.setHours(0, 0, 0, 0);
+    // Dono ko midnight pe set karo — sirf date compare karo
+    now.setHours(0, 0, 0, 0);
+    purchaseDate.setHours(0, 0, 0, 0);
 
-const msPerDay = 24 * 60 * 60 * 1000;
-const daysSincePurchase = Math.floor((now - purchaseDate) / msPerDay);
+    const msPerDay = 24 * 60 * 60 * 1000;
+    const daysSincePurchase = Math.floor((now - purchaseDate) / msPerDay);
 
-// Aaj ka allowed day (1-based)
-const todayAllowedDay = Math.min(daysSincePurchase + 1, totalDays);
+    // Aaj ka allowed day (1-based)
+    const todayAllowedDay = Math.min(daysSincePurchase + 1, totalDays);
 
-// Current day — lowest incomplete day jo aaj tak allowed ho
-let currentDay = null;
-for (let d = 1; d <= todayAllowedDay; d++) {
-  if (!completedDayNumbers.includes(d)) {
-    currentDay = d;
-    break;
-  }
-}
+    // Current day — lowest incomplete day jo aaj tak allowed ho
+    let currentDay = null;
+    for (let d = 1; d <= todayAllowedDay; d++) {
+      if (!completedDayNumbers.includes(d)) {
+        currentDay = d;
+        break;
+      }
+    }
 
     // All days completed
     if (!currentDay) {
@@ -130,15 +136,15 @@ for (let d = 1; d <= todayAllowedDay; d++) {
     const completedTaskIds = completedTaskDocs.map(c => c.taskId.toString());
 
     const tasksWithStatus = todayTasks.map((task) => ({
-      _id:          task._id,
-      type:         task.type,
-      title:        task.title,
+      _id: task._id,
+      type: task.type,
+      title: task.title,
       productImage: task.productImage || '',  // for Rating tasks
-      videoFile:    task.videoFile    || '',  // for Video tasks
-      link:         task.link         || '',
-      earning:      task.earning,
-      day:          task.day || 1,
-      completed:    completedTaskIds.includes(task._id.toString()),
+      videoFile: task.videoFile || '',  // for Video tasks
+      link: task.link || '',
+      earning: task.earning,
+      day: task.day || 1,
+      completed: completedTaskIds.includes(task._id.toString()),
     }));
 
     return res.status(200).json({
@@ -170,6 +176,11 @@ const completeTask = async (req, res) => {
   }
 
   try {
+    const pendingRefund = await RefundRequest.findOne({ userId: req.user._id, status: 'pending' });
+    if (pendingRefund) {
+      return res.status(403).json({ success: false, message: 'Tasks are disabled while your refund request is pending' });
+    }
+
     if (!req.user.packageId) {
       return res.status(400).json({ success: false, message: 'Please subscribe to a package first' });
     }
@@ -217,58 +228,34 @@ const completeTask = async (req, res) => {
 
     // Save completion
     const completion = new TaskCompletion({
-      userId:    req.user._id,
+      userId: req.user._id,
       packageId: pkg._id,
-      taskId:    task._id.toString(),
+      taskId: task._id.toString(),
       taskTitle: task.title,
-      taskType:  task.type,
+      taskType: task.type,
       taskDay,
-      stars:     parseInt(stars),
-      earning:   task.earning,
+      stars: parseInt(stars),
+      earning: task.earning,
       completedAt: new Date(),
     });
     await completion.save();
 
     // Update balance
     const user = await User.findById(req.user._id);
-    user.balance      += task.earning;
+    user.balance += task.earning;
     user.totalDeposit += task.earning;
     await user.save();
 
     await Transaction.create({
       userId: user._id,
-      type:   'credit',
+      type: 'credit',
       amount: task.earning,
-      label:  `Task Reward — ${task.title} (Day ${taskDay})`,
+      label: `Task Reward — ${task.title} (Day ${taskDay})`,
       method: 'System',
     });
 
-    let commissionMessage = '';
-
-    // Referral commission on first task
     if (isFirstTaskCompletion && user.referredBy) {
-      const commissionAmount = pkg.price > 0 ? parseFloat((pkg.price * 0.10).toFixed(2)) : 50;
-      const referrer = await User.findById(user.referredBy);
-      if (referrer) {
-        referrer.balance += commissionAmount;
-        await referrer.save();
-
-        await Transaction.create({
-          userId: referrer._id,
-          type:   'credit',
-          amount: commissionAmount,
-          label:  `Referral Commission — ${user.username} First Task`,
-          method: 'System',
-        });
-
-        await Referral.findOneAndUpdate(
-          { referrerId: referrer._id, referredId: user._id },
-          { status: 'paid', commission: commissionAmount }
-        );
-
-        await checkAndUpgradeUserLevel(referrer._id);
-        commissionMessage = `Referral commission of Rs ${commissionAmount} awarded to your sponsor.`;
-      }
+      await checkAndUpgradeUserLevel(user.referredBy);
     }
 
     // Check if all tasks for this day are done — both types
@@ -284,10 +271,10 @@ const completeTask = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: `Task submitted! You earned Rs ${task.earning}. ${commissionMessage}`,
+      message: `Task submitted! You earned Rs ${task.earning}.`,
       data: {
-        balance:      user.balance,
-        earning:      task.earning,
+        balance: user.balance,
+        earning: task.earning,
         dayCompleted: allDayDone,
         completedDay: taskDay,
       },

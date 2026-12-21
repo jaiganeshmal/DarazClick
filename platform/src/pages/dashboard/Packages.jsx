@@ -224,6 +224,97 @@ const PaymentModal = ({ pkg, onClose, onSubmitted, settings }) => {
   );
 };
 
+// ─── Refund Modal ─────────────────────────────────────────────
+const RefundModal = ({ pkg, onClose, onSubmitted }) => {
+  const [method, setMethod] = useState("Easypaisa");
+  const [accountTitle, setAccountTitle] = useState("");
+  const [account, setAccount] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async () => {
+    if (!accountTitle.trim()) return toast.error("Please enter account title.");
+    if (!account.trim()) return toast.error("Please enter your account number.");
+    setLoading(true);
+    try {
+      const res = await api.post("/refunds/submit", {
+        payoutMethod: method,
+        accountTitle: accountTitle.trim(),
+        account: account.trim(),
+      });
+      toast.success("Refund request submitted!");
+      onSubmitted(res.data.data);
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Refund request failed");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center px-4"
+      style={{ background: "rgba(0,0,0,0.55)" }} onClick={onClose}>
+      <div className="bg-white w-full max-w-sm rounded-3xl shadow-2xl overflow-hidden"
+        onClick={(e) => e.stopPropagation()} style={{ maxHeight: "90vh", overflowY: "auto" }}>
+        <div className="bg-gradient-to-r from-rose-500 to-red-600 px-6 py-5">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-white/70 text-xs font-semibold uppercase tracking-widest">Request Refund</p>
+              <h3 className="text-white font-extrabold text-2xl mt-0.5">{pkg.name}</h3>
+            </div>
+            <button onClick={onClose}
+              className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center text-white cursor-pointer hover:bg-white/30">
+              <FiX className="text-sm" />
+            </button>
+          </div>
+          <div className="mt-3 bg-white/20 rounded-2xl px-4 py-3 flex items-center justify-between">
+            <span className="text-white/80 text-sm font-semibold">Refund Amount</span>
+            <span className="text-white font-extrabold text-xl">Rs {pkg.price?.toLocaleString()}</span>
+          </div>
+        </div>
+
+        <div className="px-6 py-5 flex flex-col gap-4">
+          <div className="bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3">
+            <p className="text-amber-700 text-xs leading-relaxed">
+              After the refund is approved, your package, tasks, progress and balance will be cleared and your
+              account will start fresh. You can buy a plan again later.
+            </p>
+          </div>
+
+          <div>
+            <p className="text-slate-600 text-xs font-semibold mb-2 uppercase tracking-wide">Send Refund To</p>
+            <div className="flex gap-3">
+              {["Easypaisa", "JazzCash"].map((m) => (
+                <button key={m} onClick={() => setMethod(m)}
+                  className={`flex-1 py-2.5 rounded-2xl text-sm font-bold border-2 transition-all cursor-pointer ${method === m
+                    ? "border-orange-500 bg-orange-50 text-orange-600"
+                    : "border-slate-200 bg-slate-50 text-slate-400"}`}>
+                  {m}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <input type="text" placeholder="Account title / holder name" value={accountTitle}
+            onChange={(e) => setAccountTitle(e.target.value)}
+            className="w-full border-2 border-slate-200 rounded-2xl px-4 py-3 text-sm text-slate-800 outline-none focus:border-orange-400 transition-all" />
+          <input type="tel" placeholder="03XX-XXXXXXX" value={account}
+            onChange={(e) => setAccount(e.target.value)}
+            className="w-full border-2 border-slate-200 rounded-2xl px-4 py-3 text-sm text-slate-800 outline-none focus:border-orange-400 transition-all" />
+
+          <button onClick={handleSubmit} disabled={loading}
+            className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-rose-500 to-red-600 text-white font-bold text-sm hover:opacity-90 active:scale-95 transition-all cursor-pointer shadow-lg disabled:opacity-60">
+            {loading ? "Submitting..." : "Confirm Refund Request"}
+          </button>
+          <button onClick={onClose}
+            className="w-full py-3 rounded-2xl bg-slate-100 text-slate-500 font-semibold text-sm hover:bg-slate-200 cursor-pointer transition-all">
+            Cancel
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 // ─── Request Submitted Modal ──────────────────────────────────
 const SubmittedModal = ({ pkg, onClose }) => {
   if (!pkg) return null;
@@ -290,16 +381,21 @@ const Packages = () => {
   const [paymentModal, setPaymentModal] = useState(null);
   const [submittedModal, setSubmitted] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [refund, setRefund] = useState(null);
+  const [refundModal, setRefundModal] = useState(null);
 
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [dashRes, pkgRes, reqRes, settingsRes] = await Promise.all([
+        const [dashRes, pkgRes, reqRes, settingsRes, refundRes] = await Promise.all([
           api.get("/user/dashboard"),
           api.get("/packages"),
           api.get("/package-requests/my"),
           api.get("/settings"),
+          api.get("/refunds/my"),
         ]);
+
+
 
         const d = dashRes.data.data;
         setUser({
@@ -309,6 +405,7 @@ const Packages = () => {
         });
 
         setMyRequests(reqRes.data.data || []);
+        setRefund(refundRes.data.data || null);
         setSettings(settingsRes.data.data || null);
 
         const pkgsWithColor = (pkgRes.data.data || []).map((pkg) => ({
@@ -341,6 +438,9 @@ const Packages = () => {
     } catch (_) { }
   };
 
+  const currentPkg = packages.find((p) => p.isPurchased);
+  const hasPendingRequest = myRequests.some((r) => r.status === "pending") || !!refund;
+
   return (
     <>
       {paymentModal && (
@@ -353,6 +453,14 @@ const Packages = () => {
       )}
       {submittedModal && (
         <SubmittedModal pkg={submittedModal} onClose={() => setSubmitted(null)} />
+      )}
+
+      {refundModal && (
+        <RefundModal
+          pkg={refundModal}
+          onClose={() => setRefundModal(null)}
+          onSubmitted={(r) => { setRefund(r); setRefundModal(null); }}
+        />
       )}
 
       <div className="min-h-screen bg-white px-4 py-6 sm:px-6 lg:px-12 lg:py-10 font-sans">
@@ -406,14 +514,16 @@ const Packages = () => {
             ) : (
               packages.map((pkg) => {
                 const reqStatus = getRequestStatus(pkg._id);
-                const isActive = reqStatus === "approved" || pkg.isPurchased;
+                const isActive = !!pkg.isPurchased;
                 const isPending = reqStatus === "pending";
-                const isRejected = reqStatus === "rejected";
+                const isRejected = reqStatus === "rejected" && !isActive;
+                const isLower = !!currentPkg && !isActive && pkg.level <= currentPkg.level;
+                const isBlocked = !isActive && !isPending && !isLower && hasPendingRequest;
 
                 return (
                   <div
                     key={pkg._id}
-                    className={`bg-white rounded-3xl overflow-hidden shadow-sm border-2 ${isActive ? "border-emerald-300" :
+                    className={`bg-white rounded-3xl overflow-hidden shadow-sm border-2 ${isLower ? "opacity-60" : ""} ${isActive ? "border-emerald-300" :
                       isPending ? "border-amber-300" :
                         "border-slate-100"
                       }`}
@@ -487,19 +597,39 @@ const Packages = () => {
                     {/* Action Button */}
                     <div className="px-4 pb-4">
                       {isActive ? (
-                        <div className="w-full py-3 rounded-2xl bg-emerald-50 text-emerald-600 font-bold text-sm text-center flex items-center justify-center gap-2">
-                          <FiCheckCircle /> Current Package
+                        <div className="flex flex-col gap-2">
+                          <div className="w-full py-3 rounded-2xl bg-emerald-50 text-emerald-600 font-bold text-sm text-center flex items-center justify-center gap-2">
+                            <FiCheckCircle /> Current Package
+                          </div>
+                          {refund ? (
+                            <div className="w-full py-3 rounded-2xl bg-amber-50 text-amber-600 font-semibold text-sm text-center flex items-center justify-center gap-2">
+                              <FiClock /> Refund request pending
+                            </div>
+                          ) : !hasPendingRequest && (
+                            <button onClick={() => setRefundModal(pkg)}
+                              className="w-full py-3 rounded-2xl bg-red-50 text-red-500 font-bold text-sm hover:bg-red-100 active:scale-95 transition-all cursor-pointer">
+                              Request Refund
+                            </button>
+                          )}
                         </div>
                       ) : isPending ? (
                         <div className="w-full py-3 rounded-2xl bg-amber-50 text-amber-600 font-semibold text-sm text-center flex items-center justify-center gap-2">
                           <FiClock /> Awaiting Admin Approval
+                        </div>
+                      ) : isLower ? (
+                        <div className="w-full py-3 rounded-2xl bg-slate-100 text-slate-400 font-semibold text-sm text-center flex items-center justify-center gap-2">
+                          <FiLock /> Not Available
+                        </div>
+                      ) : isBlocked ? (
+                        <div className="w-full py-3 rounded-2xl bg-slate-100 text-slate-400 font-semibold text-sm text-center flex items-center justify-center gap-2">
+                          <FiClock /> Another request is pending
                         </div>
                       ) : (
                         <button
                           onClick={() => setPaymentModal(pkg)}
                           className={`w-full py-3 rounded-2xl bg-gradient-to-r ${pkg.color} text-white font-bold text-sm hover:opacity-90 active:scale-95 transition-all cursor-pointer shadow-md`}
                         >
-                          {isRejected ? "Reapply — " : "Buy Package — "}Rs {pkg.price?.toLocaleString()}
+                          {isRejected ? "Reapply — " : currentPkg ? "Upgrade — " : "Buy Package — "}Rs {pkg.price?.toLocaleString()}
                         </button>
                       )}
                     </div>

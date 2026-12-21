@@ -10,6 +10,7 @@ const Package = require('../models/Package');
 const User = require('../models/User');
 const Transaction = require('../models/Transaction');
 const Notification = require('../models/Notification');
+const { awardReferralCommissions } = require('../utils/referralCommission');
 
 // ── User: Submit purchase request ─────────────────────────────
 // POST /api/package-requests/submit
@@ -26,6 +27,29 @@ router.post('/submit', protect, upload.single('paymentProof'), async (req, res) 
         }
         const pkg = await Package.findById(packageId);
         if (!pkg) return res.status(404).json({ success: false, message: 'Package not found' });
+
+        // Only upgrade to a higher level package
+        if (req.user.packageId) {
+            const currentPkg = await Package.findById(req.user.packageId);
+            if (currentPkg && pkg.level <= currentPkg.level) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'You can only upgrade to a higher level package',
+                });
+            }
+        }
+
+        // Only one pending request at a time
+        const anyPending = await PackagePurchaseRequest.findOne({
+            userId: req.user._id,
+            status: 'pending',
+        });
+        if (anyPending) {
+            return res.status(400).json({
+                success: false,
+                message: 'You already have a pending package request',
+            });
+        }
 
         // Check if user already has pending request for this package
         const existing = await PackagePurchaseRequest.findOne({
@@ -119,12 +143,15 @@ router.patch('/admin/:id/approve', protect, adminOnly, async (req, res) => {
         if (!user) return res.status(404).json({ success: false, message: 'User not found' });
 
         const pkg = request.packageId;
+        if (!pkg) return res.status(404).json({ success: false, message: 'Package no longer exists' });
+        let bonusGiven = false;
 
         // Give welcome bonus if first purchase
         if (!user.welcomeBonusReceived) {
             user.balance += pkg.welcomeBonus;
             user.totalDeposit += pkg.welcomeBonus;
             user.welcomeBonusReceived = true;
+            bonusGiven = true;
 
             await Transaction.create({
                 userId: user._id,
@@ -142,13 +169,18 @@ router.patch('/admin/:id/approve', protect, adminOnly, async (req, res) => {
         if (pkg.level > user.level) user.level = pkg.level;  // ✅ Sirf upgrade hoga
         await user.save();
 
+        // Referral commission (Level 1 + Level 2)
+        await awardReferralCommissions({ buyer: user, pkg, request });
+
         // Update request status
         request.status = 'approved';
         await request.save();
 
         return res.status(200).json({
             success: true,
-            message: `Package "${pkg.name}" approved for ${user.firstName}. Welcome bonus credited.`,
+            message: bonusGiven
+                ? `Package "${pkg.name}" approved for ${user.firstName}. Welcome bonus credited.`
+                : `Package "${pkg.name}" approved for ${user.firstName}.`,
             data: request,
         });
     } catch (error) {

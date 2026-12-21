@@ -3,7 +3,8 @@ import { NavLink, useNavigate } from "react-router-dom";
 import {
   FiX, FiGrid, FiUsers, FiUserPlus, FiList, FiVideo,
   FiDollarSign, FiFileText, FiLink, FiSettings,
-  FiPackage, FiBell, FiZap, FiClock,
+  FiPackage, FiBell, FiZap, FiClock, FiAward,
+  FiRotateCcw,
 } from "react-icons/fi";
 import logo from "../../assets/logo.png";
 
@@ -25,6 +26,8 @@ const MENU_ITEMS = [
   { id: 12, title: "Login Popups",         icon: <FiBell />,       path: "/admin/popups",             group: "notif"   },
   { id: 13, title: "Side Notifications",   icon: <FiZap />,        path: "/admin/notifications",      group: "notif"   },
   { id: 14, title: "Push Notifications",   icon: <FiBell />,       path: "/admin/push-notifications", group: "notif"   },
+  { id: 15, title: "Certifications",       icon: <FiAward />,      path: "/admin/certifications",     group: "content" },
+  { id: 16, title: "Refund Requests", icon: <FiRotateCcw />, path: "/admin/refunds", group: "finance" },
 ];
 
 const GROUP_LABELS = {

@@ -399,13 +399,13 @@ const PurchaseRequests = () => {
                     {/* Screenshot */}
                     <td className="px-5 py-4">
                       {r.paymentProof ? (
-                        <a
-                          href={r.paymentProof}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="flex items-center gap-1.5 text-blue-500 text-xs font-semibold hover:underline"
-                        >
-                          <FiImage className="text-sm" /> View
+                        <a href={r.paymentProof} target="_blank" rel="noreferrer">
+                          <img
+                            src={r.paymentProof}
+                            alt="Payment proof"
+                            loading="lazy"
+                            className="w-12 h-12 rounded-xl object-cover border border-slate-200 hover:scale-110 hover:shadow-md transition-all cursor-pointer"
+                          />
                         </a>
                       ) : (
                         <span className="text-slate-300 text-xs">None</span>

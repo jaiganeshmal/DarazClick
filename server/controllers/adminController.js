@@ -9,12 +9,14 @@ const TaskCompletion = require('../models/TaskCompletion');
 const Popup = require('../models/Popup');
 const TickerMessage = require('../models/TickerMessage');
 const Notification = require('../models/Notification');
+const PackagePurchaseRequest = require('../models/PackagePurchaseRequest');
 
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const generateOTP = require('../utils/generateOTP');
 const sendEmail = require('../utils/sendEmail');
 const { generateTempToken } = require('../utils/generateToken');
+const ReferralCommission = require('../models/ReferralCommission');
 
 // ==========================================
 // 1. USER MANAGEMENT ENDPOINTS
@@ -210,6 +212,8 @@ const deleteUser = async (req, res) => {
         $or: [{ referrerId: userId }, { referredId: userId }],
       }),
       Notification.deleteMany({ userId }),
+      PackagePurchaseRequest.deleteMany({ userId }),
+      ReferralCommission.deleteMany({ $or: [{ referrerId: userId }, { referredId: userId }] }),
     ]);
 
     return res.status(200).json({
@@ -571,6 +575,7 @@ const getAdminTaskCompletions = async (req, res) => {
     const total = await TaskCompletion.countDocuments(query);
     const completions = await TaskCompletion.find(query)
       .populate('userId', 'firstName lastName username email')
+      .populate('packageId', 'name')
       .sort({ completedAt: -1 })
       .skip((page - 1) * limit)
       .limit(limit);
@@ -606,6 +611,64 @@ const getPackagePurchases = async (req, res) => {
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: 'Server error listing package purchases' });
+  }
+};
+
+// @desc    Referral commission records (Level 1 + 2)
+// @route   GET /api/admin/referrals
+const getReferralCommissions = async (req, res) => {
+  const page = parseInt(req.query.page) || 1;
+  const limit = parseInt(req.query.limit) || 10;
+  const level = parseInt(req.query.level);
+
+  try {
+    const query = level ? { level } : {};
+
+    const [total, referrals, byLevel, topReferrers] = await Promise.all([
+      ReferralCommission.countDocuments(query),
+      ReferralCommission.find(query)
+        .populate('referrerId', 'firstName lastName username email')
+        .populate('referredId', 'firstName lastName username email')
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit),
+      ReferralCommission.aggregate([
+        { $group: { _id: '$level', count: { $sum: 1 }, amount: { $sum: '$commission' } } },
+      ]),
+      ReferralCommission.aggregate([
+        { $group: { _id: '$referrerId', commission: { $sum: '$commission' }, count: { $sum: 1 } } },
+        { $sort: { commission: -1 } },
+        { $limit: 3 },
+        { $lookup: { from: 'users', localField: '_id', foreignField: '_id', as: 'user' } },
+        { $unwind: '$user' },
+        { $project: { commission: 1, count: 1, firstName: '$user.firstName', lastName: '$user.lastName', email: '$user.email' } },
+      ]),
+    ]);
+
+    const l1 = byLevel.find((l) => l._id === 1) || { count: 0, amount: 0 };
+    const l2 = byLevel.find((l) => l._id === 2) || { count: 0, amount: 0 };
+    const l3 = byLevel.find((l) => l._id === 3) || { count: 0, amount: 0 };
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        referrals,
+        total,
+        page,
+        totalPages: Math.ceil(total / limit) || 1,
+        stats: {
+          totalCount: l1.count + l2.count + l3.count,
+          level1Commission: l1.amount,
+          level2Commission: l2.amount,
+          level3Commission: l3.amount,
+          totalCommission: l1.amount + l2.amount + l3.amount,
+        },
+        topReferrers,
+      },
+    });
+  } catch (error) {
+    console.error('Get Referral Commissions Error:', error);
+    return res.status(500).json({ success: false, message: 'Server error loading referral commissions' });
   }
 };
 
@@ -669,21 +732,67 @@ const deleteVideo = async (req, res) => {
 // @route   GET /api/admin/withdrawals
 // @access  Private/Admin
 const getAdminWithdrawals = async (req, res) => {
-  const status = req.query.status || '';
+  const page = parseInt(req.query.page) || 1;
+  const limit = parseInt(req.query.limit) || 10;
+  const { status, method } = req.query;
+
   try {
     const query = {};
     if (status) query.status = status;
+    if (method) query.method = method;
 
+    const total = await Withdrawal.countDocuments(query);
     const withdrawals = await Withdrawal.find(query)
       .populate('userId', 'firstName lastName username email balance phone')
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit);
 
     return res.status(200).json({
       success: true,
-      data: withdrawals,
+      data: { withdrawals, total, page, totalPages: Math.ceil(total / limit) || 1 },
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: 'Server error loading withdrawals' });
+  }
+};
+
+const getWithdrawalReports = async (req, res) => {
+  const page = parseInt(req.query.page) || 1;
+  const limit = parseInt(req.query.limit) || 10;
+  const { status, method } = req.query;
+
+  try {
+    const query = {};
+    if (status) query.status = status;
+    if (method) query.method = method;
+
+    const [total, withdrawals, approved, rejected, paidAgg] = await Promise.all([
+      Withdrawal.countDocuments(query),
+      Withdrawal.find(query)
+        .populate('userId', 'firstName lastName username email phone')
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit),
+      Withdrawal.countDocuments({ status: 'approved' }),
+      Withdrawal.countDocuments({ status: 'rejected' }),
+      Withdrawal.aggregate([
+        { $match: { status: 'approved' } },
+        { $group: { _id: null, total: { $sum: '$amount' } } },
+      ]),
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        withdrawals, total, page,
+        totalPages: Math.ceil(total / limit) || 1,
+        approved, rejected,
+        totalPaid: paidAgg[0]?.total || 0,
+      },
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: 'Server error loading reports' });
   }
 };
 
@@ -867,39 +976,47 @@ const deletePush = async (req, res) => {
 // @access  Private/Admin
 const getDashboardStats = async (req, res) => {
   try {
-    // 1. User count breakdown
-    const totalUsers = await User.countDocuments({});
-    const activeUsers = await User.countDocuments({ status: 'active' });
-    const pendingUsers = await User.countDocuments({ status: 'pending' });
-    const bannedUsers = await User.countDocuments({ status: 'banned' });
+    const userFilter = { isAdmin: false };
 
-    // 2. Subscribed users count
-    const totalPackagePurchases = await User.countDocuments({ packageId: { $ne: null } });
-
-    // 3. Platform aggregates
-    // Sum of all package prices purchased by users represents revenue
-    // First, find all users with packages, and grab package prices
-    const usersWithPackages = await User.find({ packageId: { $ne: null } }).populate('packageId', 'price');
-    const totalRevenue = usersWithPackages.reduce((acc, curr) => acc + (curr.packageId ? curr.packageId.price : 0), 0);
-
-    // Sum of welcome bonuses paid
-    // Find all users who received welcome bonus
-    const usersWithBonus = await User.find({ welcomeBonusReceived: true }).populate('packageId', 'welcomeBonus');
-    const totalBonusPaid = usersWithBonus.reduce((acc, curr) => acc + (curr.packageId ? curr.packageId.welcomeBonus : 0), 0);
-
-    // 4. Withdrawal aggregate
-    const pendingWithdrawals = await Withdrawal.countDocuments({ status: 'pending' });
-    const approvedWithdrawals = await Withdrawal.find({ status: 'approved' });
-    const totalWithdrawn = approvedWithdrawals.reduce((acc, curr) => acc + curr.amount, 0);
-
-    // 5. Tasks completions
-    const totalTaskCompletions = await TaskCompletion.countDocuments({});
     const midnight = new Date();
     midnight.setHours(0, 0, 0, 0);
-    const todayTaskCompletions = await TaskCompletion.countDocuments({ completedAt: { $gte: midnight } });
 
-    // 6. Referrals
-    const totalReferrals = await Referral.countDocuments({});
+    const [
+      totalUsers, activeUsers, pendingUsers, bannedUsers,
+      totalPackages, totalPackagePurchases, pendingPurchaseRequests,
+      pendingWithdrawals, totalTaskCompletions, todayTaskCompletions,
+      totalReferrals, revenueAgg, bonusAgg, withdrawnAgg,
+    ] = await Promise.all([
+      User.countDocuments(userFilter),
+      User.countDocuments({ ...userFilter, status: 'active' }),
+      User.countDocuments({ ...userFilter, status: 'pending' }),
+      User.countDocuments({ ...userFilter, status: 'banned' }),
+
+      Package.countDocuments({}),
+      PackagePurchaseRequest.countDocuments({ status: 'approved' }),
+      PackagePurchaseRequest.countDocuments({ status: 'pending' }),
+
+      Withdrawal.countDocuments({ status: 'pending' }),
+      TaskCompletion.countDocuments({}),
+      TaskCompletion.countDocuments({ completedAt: { $gte: midnight } }),
+      Referral.countDocuments({}),
+
+      // Revenue = approved purchase requests ka amount
+      PackagePurchaseRequest.aggregate([
+        { $match: { status: 'approved' } },
+        { $group: { _id: null, total: { $sum: '$amount' } } },
+      ]),
+      // Bonus paid = welcome bonus credit transactions
+      Transaction.aggregate([
+        { $match: { type: 'credit', label: { $regex: 'welcome bonus', $options: 'i' } } },
+        { $group: { _id: null, total: { $sum: '$amount' } } },
+      ]),
+      // Withdrawn = approved withdrawals
+      Withdrawal.aggregate([
+        { $match: { status: 'approved' } },
+        { $group: { _id: null, total: { $sum: '$amount' } } },
+      ]),
+    ]);
 
     return res.status(200).json({
       success: true,
@@ -909,11 +1026,13 @@ const getDashboardStats = async (req, res) => {
         activeUsers,
         pendingUsers,
         bannedUsers,
+        totalPackages,
         totalPackagePurchases,
-        totalRevenue,
-        totalBonusPaid,
+        pendingPurchaseRequests,
+        totalRevenue: revenueAgg[0]?.total || 0,
+        totalBonusPaid: bonusAgg[0]?.total || 0,
         pendingWithdrawals,
-        totalWithdrawn,
+        totalWithdrawn: withdrawnAgg[0]?.total || 0,
         totalTaskCompletions,
         todayTaskCompletions,
         totalReferrals,
@@ -1115,6 +1234,7 @@ module.exports = {
   createVideo,
   deleteVideo,
   getAdminWithdrawals,
+  getWithdrawalReports,
   approveWithdrawal,
   rejectWithdrawal,
   getAdminPopups,
@@ -1134,4 +1254,5 @@ module.exports = {
   adminVerifyOTP,
   adminResetPassword,
   adminLogout,
+  getReferralCommissions,
 };

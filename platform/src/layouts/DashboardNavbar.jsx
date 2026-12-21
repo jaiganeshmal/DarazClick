@@ -21,6 +21,7 @@ const MENU_ITEMS = [
     { id: 9, title: "Community", icon: <FiGlobe />, path: null, external: true },
     { id: 10, title: "Support", icon: <FiHeadphones />, path: "/dashboard/support" },
     { id: 11, title: "History", icon: <FiClock />, path: "/dashboard/history" },
+    { id: 12, title: "Certifications", icon: <FiShield />, path: "/dashboard/certifications" },
 ];
 
 const DashboardNavbar = () => {

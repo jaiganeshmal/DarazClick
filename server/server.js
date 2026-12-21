@@ -48,6 +48,8 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/popups', popupRoutes);
 app.use('/api/package-requests', packagePurchaseRoutes);
 app.use('/api/settings', settingsRoutes);
+app.use('/api/certifications', require('./routes/certificateRoutes'));
+app.use('/api/refunds', require('./routes/refundRoutes'));
 
 
 

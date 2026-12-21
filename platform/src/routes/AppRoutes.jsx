@@ -28,6 +28,7 @@
   const Videos       = lazy(() => import("../pages/dashboard/Videos"));
   const Support      = lazy(() => import("../pages/dashboard/Support"));
   const History      = lazy(() => import("../pages/dashboard/History"));
+  const Certifications = lazy(() => import("../pages/dashboard/Certifications"));
 
   // ── ADMIN PAGES (lazy) ────────────────────────────────────────
   const AdminDashboard          = lazy(() => import("../pages/admin/AdminDashboard"));
@@ -48,6 +49,8 @@
   const PurchaseHistory          = lazy(() => import("../pages/admin/PurchaseHistory"));
   const PurchaseRequests         = lazy(() => import("../pages/admin/PurchaseRequests"));
   const AdminSiteSettings        = lazy(() => import("../pages/admin/AdminSiteSettings"));
+  const ManageCertifications = lazy(() => import("../pages/admin/ManageCertifications"));
+  const ManageRefunds = lazy(() => import("../pages/admin/ManageRefunds"));
 
   // ── Loading fallback ──────────────────────────────────────────
   const PageLoader = () => (
@@ -84,6 +87,7 @@
             <Route path="videos"  element={<Videos />} />
             <Route path="support" element={<Support />} />
             <Route path="history" element={<History />} />
+            <Route path="certifications" element={<Certifications />} />
           </Route>
 
           {/* ── ADMIN LOGIN ── */}
@@ -109,6 +113,8 @@
             <Route path="package-History"     element={<PurchaseHistory />} />
             <Route path="purchase-requests"   element={<PurchaseRequests />} />
             <Route path="site-settings"       element={<AdminSiteSettings />} />
+            <Route path="certifications"      element={<ManageCertifications />} />
+            <Route path="refunds"             element={<ManageRefunds />} />
           </Route>
 
           {/* ── 404 ── */}

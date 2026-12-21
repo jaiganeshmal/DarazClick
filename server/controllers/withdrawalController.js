@@ -1,6 +1,7 @@
 const Withdrawal = require('../models/Withdrawal');
 const User = require('../models/User');
 const Transaction = require('../models/Transaction');
+const RefundRequest = require('../models/RefundRequest');
 
 // @desc    Request a withdrawal payout
 // @route   POST /api/withdrawal/request
@@ -32,6 +33,11 @@ const requestWithdrawal = async (req, res) => {
   try {
     const user = await User.findById(req.user._id);
 
+    const pendingRefund = await RefundRequest.findOne({ userId: user._id, status: 'pending' });
+    if (pendingRefund) {
+      return res.status(400).json({ success: false, message: 'Withdrawals are disabled while your refund request is pending' });
+    }
+
     if (user.balance < withdrawAmount) {
       return res.status(400).json({ success: false, message: 'Withdrawal failed: Insufficient account balance' });
     }
@@ -44,24 +50,24 @@ const requestWithdrawal = async (req, res) => {
       });
     }
 
-    user.balance      -= withdrawAmount;
+    user.balance -= withdrawAmount;
     user.totalWithdraw += withdrawAmount;
     await user.save();
 
     const withdrawal = await Withdrawal.create({
-      userId:       user._id,
-      amount:       withdrawAmount,
-      method:       method,
+      userId: user._id,
+      amount: withdrawAmount,
+      method: method,
       accountTitle: accountTitle.trim(),
-      account:      account.trim(),
-      status:       'pending',
+      account: account.trim(),
+      status: 'pending',
     });
 
     await Transaction.create({
       userId: user._id,
-      type:   'debit',
+      type: 'debit',
       amount: withdrawAmount,
-      label:  `Withdrawal — ${method}`,
+      label: `Withdrawal — ${method}`,
       method: method,
     });
 

@@ -3,13 +3,21 @@ import { FiLink, FiSearch, FiUsers, FiChevronLeft, FiChevronRight } from "react-
 import api from "../../services/api";
 import toast from "react-hot-toast";
 
-const PER_PAGE = 5;
+const PER_PAGE = 10;
 
 const TOP_COLORS = [
   "from-amber-400 to-orange-500",
   "from-rose-400 to-purple-500",
   "from-indigo-400 to-blue-500",
 ];
+
+const LEVEL_LABELS = { 1: "Direct", 2: "2nd Level", 3: "3rd Level" };
+
+const LEVEL_STYLES = {
+  1: "bg-emerald-100 text-emerald-600",
+  2: "bg-indigo-100 text-indigo-600",
+  3: "bg-amber-100 text-amber-600",
+};
 
 const ReferralData = () => {
   const [referrals, setReferrals] = useState([]);
@@ -18,42 +26,19 @@ const ReferralData = () => {
   const [filter, setFilter] = useState("All");
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
-  const [stats, setStats] = useState({ total: 0, paid: 0, pending: 0, totalCommission: 0 });
+  const [stats, setStats] = useState({ totalCount: 0, level1Commission: 0, level2Commission: 0, level3Commission: 0, totalCommission: 0 })
   const [loading, setLoading] = useState(true);
 
-  const fetchData = async (p = 1, s = "All") => {
+  const fetchData = async (p = 1, f = "All") => {
     setLoading(true);
     try {
-      const statusQ = s !== "All" ? `&status=${s.toLowerCase()}` : "";
-      const res = await api.get(`/admin/referrals?page=${p}&limit=${PER_PAGE}${statusQ}`);
+      const levelQ = f !== "All" ? `&level=${f}` : "";
+      const res = await api.get(`/admin/referrals?page=${p}&limit=${PER_PAGE}${levelQ}`);
       const d = res.data.data;
-      const list = d.referrals || d || [];
-      setReferrals(list);
+      setReferrals(d.referrals || []);
       setTotalPages(d.totalPages || 1);
-      setStats({
-        total: d.total || list.length,
-        paid: d.paid || list.filter(r => r.status === "paid").length,
-        pending: d.pending || list.filter(r => r.status === "pending").length,
-        totalCommission: d.totalCommission || list.reduce((s, r) => s + (r.commission || 0), 0),
-      });
-
-      // Top referrers — group by referrerId
-      const map = {};
-      list.forEach(r => {
-        const id = r.referrerId?._id || r.referrerId;
-        if (!map[id]) {
-          map[id] = {
-            name: `${r.referrerId?.firstName || ""} ${r.referrerId?.lastName || ""}`.trim(),
-            email: r.referrerId?.email || "",
-            referrals: 0,
-            commission: 0,
-          };
-        }
-        map[id].referrals += 1;
-        map[id].commission += r.commission || 0;
-      });
-      const sorted = Object.values(map).sort((a, b) => b.commission - a.commission).slice(0, 3);
-      setTopReferrers(sorted);
+      setStats(d.stats);
+      setTopReferrers(d.topReferrers || []);
     } catch (err) {
       toast.error(err.response?.data?.message || "Something went wrong");
     } finally {
@@ -63,23 +48,25 @@ const ReferralData = () => {
 
   useEffect(() => { fetchData(page, filter); }, [page, filter]);
 
-  // Client-side search
+  // Client-side search (current page)
   const filtered = referrals.filter(r => {
+    const q = search.toLowerCase();
     const referrer = `${r.referrerId?.firstName || ""} ${r.referrerId?.lastName || ""}`.toLowerCase();
     const referred = `${r.referredId?.firstName || ""} ${r.referredId?.lastName || ""}`.toLowerCase();
     const email = (r.referrerId?.email || "").toLowerCase();
-    return referrer.includes(search.toLowerCase()) || referred.includes(search.toLowerCase()) || email.includes(search.toLowerCase());
+    return referrer.includes(q) || referred.includes(q) || email.includes(q);
   });
 
   return (
     <div className="flex flex-col gap-5">
 
       {/* STATS */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
         {[
-          { label: "Total Referrals", value: stats.total, bg: "bg-slate-50", color: "text-slate-700" },
-          { label: "Paid", value: stats.paid, bg: "bg-emerald-50", color: "text-emerald-600" },
-          { label: "Pending", value: stats.pending, bg: "bg-amber-50", color: "text-amber-500" },
+          { label: "Total Records", value: stats.totalCount, bg: "bg-slate-50", color: "text-slate-700" },
+          { label: "Direct", value: `Rs ${Number(stats.level1Commission).toLocaleString()}`, bg: "bg-emerald-50", color: "text-emerald-600" },
+          { label: "2nd Level", value: `Rs ${Number(stats.level2Commission).toLocaleString()}`, bg: "bg-indigo-50", color: "text-indigo-600" },
+          { label: "3rd Level", value: `Rs ${Number(stats.level3Commission).toLocaleString()}`, bg: "bg-amber-50", color: "text-amber-600" },
           { label: "Total Commission", value: `Rs ${Number(stats.totalCommission).toLocaleString()}`, bg: "bg-purple-50", color: "text-[#FF6B00]" },
         ].map((s) => (
           <div key={s.label} className={`${s.bg} rounded-2xl px-5 py-4`}>
@@ -99,19 +86,19 @@ const ReferralData = () => {
           {loading ? (
             <p className="text-slate-400 text-sm col-span-3">Loading...</p>
           ) : topReferrers.length === 0 ? (
-            <p className="text-slate-400 text-sm col-span-3">No referrers yet</p>
+            <p className="text-slate-400 text-sm col-span-3">No commissions paid yet</p>
           ) : topReferrers.map((u, i) => (
-            <div key={u.email} className="flex items-center gap-4 bg-slate-50 rounded-2xl px-4 py-4">
+            <div key={u._id} className="flex items-center gap-4 bg-slate-50 rounded-2xl px-4 py-4">
               <div className={`w-11 h-11 rounded-full bg-gradient-to-br ${TOP_COLORS[i]} flex items-center justify-center text-white font-extrabold text-lg flex-shrink-0`}>
                 {i + 1}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-slate-800 font-bold text-sm truncate">{u.name}</p>
+                <p className="text-slate-800 font-bold text-sm truncate">{u.firstName} {u.lastName}</p>
                 <p className="text-slate-400 text-xs truncate">{u.email}</p>
               </div>
               <div className="flex flex-col items-end">
-                <span className="text-[#FF6B00] font-bold text-sm">Rs {u.commission}</span>
-                <span className="text-slate-400 text-xs">{u.referrals} refs</span>
+                <span className="text-[#FF6B00] font-bold text-sm">Rs {Number(u.commission).toLocaleString()}</span>
+                <span className="text-slate-400 text-xs">{u.count} payouts</span>
               </div>
             </div>
           ))}
@@ -129,14 +116,15 @@ const ReferralData = () => {
             <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
               <FiSearch className="text-slate-400 text-base flex-shrink-0" />
               <input type="text" placeholder="Search..." value={search}
-                onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+                onChange={(e) => setSearch(e.target.value)}
                 className="bg-transparent outline-none text-sm text-slate-700 w-32" />
             </div>
             <select value={filter} onChange={(e) => { setFilter(e.target.value); setPage(1); }}
               className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-700 outline-none cursor-pointer">
-              <option value="All">All</option>
-              <option value="Paid">Paid</option>
-              <option value="Pending">Pending</option>
+              <option value="All">All Levels</option>
+              <option value="1">Direct</option>
+              <option value="2">2nd Level</option>
+              <option value="3">3rd Level</option>
             </select>
           </div>
         </div>
@@ -146,19 +134,19 @@ const ReferralData = () => {
             <thead>
               <tr className="bg-slate-50 text-slate-400 text-xs uppercase tracking-wide">
                 <th className="text-left px-5 py-3">#</th>
-                <th className="text-left px-5 py-3">Referrer</th>
-                <th className="text-left px-5 py-3">Referred User</th>
-                <th className="text-left px-5 py-3">Commission</th>
+                <th className="text-left px-5 py-3">Received By</th>
+                <th className="text-left px-5 py-3">Package Bought By</th>
+                <th className="text-left px-5 py-3">Package</th>
                 <th className="text-left px-5 py-3">Level</th>
+                <th className="text-left px-5 py-3">Commission</th>
                 <th className="text-left px-5 py-3">Date</th>
-                <th className="text-left px-5 py-3">Status</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr><td colSpan={7} className="text-center py-12 text-slate-400 text-sm">Loading...</td></tr>
               ) : filtered.length === 0 ? (
-                <tr><td colSpan={7} className="text-center py-12 text-slate-400 text-sm">No referral data found.</td></tr>
+                <tr><td colSpan={7} className="text-center py-12 text-slate-400 text-sm">No referral commissions found.</td></tr>
               ) : filtered.map((r, i) => (
                 <tr key={r._id} className="border-t border-slate-50 hover:bg-slate-50/60 transition-colors">
                   <td className="px-5 py-4 text-slate-400 text-xs">{(page - 1) * PER_PAGE + i + 1}</td>
@@ -170,20 +158,18 @@ const ReferralData = () => {
                     <p className="text-slate-700 font-medium">{r.referredId?.firstName} {r.referredId?.lastName}</p>
                     <p className="text-slate-400 text-xs">{r.referredId?.email}</p>
                   </td>
-                  <td className="px-5 py-4 text-[#FF6B00] font-bold">Rs {r.commission}</td>
                   <td className="px-5 py-4">
-                    <span className="bg-indigo-100 text-indigo-600 text-xs font-bold px-2.5 py-1 rounded-full">
-                      Lv {r.referrerId?.level || 0}
+                    <p className="text-slate-700 font-medium">{r.packageName}</p>
+                    <p className="text-slate-400 text-xs">Rs {Number(r.packagePrice).toLocaleString()}</p>
+                  </td>
+                  <td className="px-5 py-4">
+                    <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${LEVEL_STYLES[r.level] || "bg-slate-100 text-slate-500"}`}>
+                      {LEVEL_LABELS[r.level]} · {r.percent}%
                     </span>
                   </td>
+                  <td className="px-5 py-4 text-[#FF6B00] font-bold">Rs {Number(r.commission).toLocaleString()}</td>
                   <td className="px-5 py-4 text-slate-400">
                     {new Date(r.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
-                  </td>
-                  <td className="px-5 py-4">
-                    <span className={`text-xs font-semibold px-3 py-1 rounded-full ${r.status === "paid" || r.status === "Paid"
-                        ? "bg-emerald-100 text-emerald-600"
-                        : "bg-amber-100 text-amber-500"
-                      }`}>{r.status}</span>
                   </td>
                 </tr>
               ))}
@@ -201,8 +187,7 @@ const ReferralData = () => {
               </button>
               {Array.from({ length: totalPages }, (_, i) => i + 1).map(p => (
                 <button key={p} onClick={() => setPage(p)}
-                  className={`w-8 h-8 rounded-xl text-xs font-bold transition-all cursor-pointer ${p === page ? "bg-gradient-to-br from-rose-500 to-purple-600 text-white" : "bg-slate-100 text-slate-500 hover:bg-slate-200"
-                    }`}>{p}</button>
+                  className={`w-8 h-8 rounded-xl text-xs font-bold transition-all cursor-pointer ${p === page ? "bg-gradient-to-br from-rose-500 to-purple-600 text-white" : "bg-slate-100 text-slate-500 hover:bg-slate-200"}`}>{p}</button>
               ))}
               <button onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page === totalPages}
                 className="w-8 h-8 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center hover:bg-slate-200 disabled:opacity-40 cursor-pointer">
